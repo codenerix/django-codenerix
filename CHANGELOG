@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- `GenList.no_ordering`: list of columns (field name or alias, as in `fields`) the user cannot sort by. Their header in `table.html` is plain text instead of a link, and the list ignores them in the requested ordering, so they cannot be forced by hand either. `default_ordering` may still use them. Each column in the JSON header carries `sortable`; a project `table.html` that does not read it keeps every column clickable, and the list still ignores those columns.
+- `DateRangeFilterInterval.factory(field_ini, field_end, label)`: daterange filter over two fields that keeps the rows whose interval lies inside the picked range. `daterange_filter()` takes the end field as an optional third argument, and accepts `datetime` values as well as ISO strings.
+
+### Fixed
+- Daterange filters with `USE_TZ = False`: the picker sends UTC instants, and they reached the query aware, so SQLite and MySQL refused it and a `DateField` compared against the UTC date (one day early in timezones east of UTC). The bounds are now converted to `TIME_ZONE` and made naive (`dt_to_tz()`). With `USE_TZ = True` nothing changes. Lists that compensated for the old offset by hand will now be off by it.
+
+### Changed
+- The date range picker in `list.html` and `table.html` opens to the left (`opens: 'left'`): the picker no longer swaps its calendars in the DOM, so on narrow screens the start month is shown above the end month. On wide screens the popup aligns to the right edge of the input instead of the left one.
+
 ## [6.4.1] - 2026-12-01
 ### Fixed
 - `obj_to_html()` no longer raises `UnicodeEncodeError` when the data holds a lone surrogate (for example from `json.loads('"\ud800"')`): the viewer payload is encoded as ASCII. 6.4.0 raised where 6.3.6 returned the HTML.

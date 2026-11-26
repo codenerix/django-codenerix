@@ -26,8 +26,10 @@ limitations under the License.
                                 <input type="checkbox" name="checkline_head" ng-init="CDNX_checkline_head=data.table.head.extra_fields.field_check" ng-model="CDNX_checkline_head" />
                             </th>
                             <th ng-repeat="column in data.table.head.columns" ng-init="orderer=data.table.head.ordering[column.id]" ng-class="{'text-center':column.align=='center','text-left':column.align=='left','text-right':column.align=='right'}">
-                                <a ng-click="switch_order(column.id)" ng-class="data.table.head.datetimeQ==column.pk ? 'thspecial' : 'thnormal'">{{column.name}}<span ng-if="orderer">&nbsp;({{orderer|abs}})</span>&nbsp;<span class="glyphicon" ng-if="orderer!=0" ng-class="{'glyphicon-sort-by-alphabet':orderer>0,'glyphicon-sort-by-alphabet-alt':orderer<0}"></span>
+                                <!-- !==false: columns from views that do not send "sortable" stay clickable -->
+                                <a ng-if="column.sortable!==false" ng-click="switch_order(column.id)" ng-class="data.table.head.datetimeQ==column.pk ? 'thspecial' : 'thnormal'">{{column.name}}<span ng-if="orderer">&nbsp;({{orderer|abs}})</span>&nbsp;<span class="glyphicon" ng-if="orderer!=0" ng-class="{'glyphicon-sort-by-alphabet':orderer>0,'glyphicon-sort-by-alphabet-alt':orderer<0}"></span>
                                 </a>
+                                <span ng-if="column.sortable===false" ng-class="data.table.head.datetimeQ==column.pk ? 'thspecial' : 'thnormal'">{{column.name}}</span>
                             </th>
                             <th class="text-center" ng-click="$event.stopPropagation()" ng-show="data.table.head.extra_fields.field_delete">
                                 &nbsp;
@@ -88,7 +90,7 @@ limitations under the License.
                                             </select>
                                             <input ng-if="filter.kind=='input'" type="text" class="form-control input-sm " ng-model="filter.value" ng-class="{'input-filter':filter.value}">
                                             <button ng-if="filter.kind=='input'" ng-hide="true" type="button" class="form-control btn btn-default btn-sm" ng-click="refresh()"><span class="glyphicon glyphicon-search"></span></button>
-                                            <input ng-if="filter.kind=='daterange'" date-range-picker type="text" class="form-control input-sm date-pickerr" ng-class="{'input-filter':filter.value}" ng-change="refresh()" ng-model="filter.value">
+                                            <input ng-if="filter.kind=='daterange'" date-range-picker options="{opens: 'left'}" type="text" class="form-control input-sm date-pickerr" ng-class="{'input-filter':filter.value}" ng-change="refresh()" ng-model="filter.value">
 
                                         </div>
                                     </form>

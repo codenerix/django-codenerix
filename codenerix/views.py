@@ -1502,6 +1502,7 @@ class GenList(GenBase, ListView):  # pyright: ignore[reportIncompatibleVariableO
 
         default_ordering = '-name'                  # Set a default ordering (Example: descent order by name)
         default_ordering = ['-name', 'date', '-xz'] # Set a default ordering (Example: descent order by name, ascendent order by date & descendent order by xz)
+        no_ordering = ['name', 'who']               # Columns (field name or alias) the user cannot sort by; default_ordering may still use them
 
         # compact_rows = ( compact_field, compact_subelements ) # NO IDEA ?????? It looks outdated to me -> Already deprecated in the source code
 
@@ -2667,6 +2668,11 @@ class GenList(GenBase, ListView):  # pyright: ignore[reportIncompatibleVariableO
                 order_by_struct = json.loads(str(order_get))
         except Exception:
             order_by_struct = []
+        # Enforced here, not only hidden in the header: the request is user input
+        no_ordering = set(getattr(self, "no_ordering", ()))
+        order_by_struct = [
+            order for order in order_by_struct if list(order.keys())[0] not in no_ordering
+        ]
         order_by = []
         position = {}
         counter = 1
@@ -2782,6 +2788,7 @@ class GenList(GenBase, ListView):  # pyright: ignore[reportIncompatibleVariableO
             sort[order_key]["align"] = align
             sort[order_key]["type"] = type_field
             sort[order_key]["show_title"] = show_title
+            sort[order_key]["sortable"] = bool(name) and order_key not in no_ordering
 
             if filter_column:
                 sort[order_key]["filter"] = filter_column

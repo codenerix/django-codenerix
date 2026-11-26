@@ -22,7 +22,7 @@ import importlib
 import io
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Literal, cast, overload
@@ -56,7 +56,7 @@ from django.shortcuts import render
 from django.template import TemplateDoesNotExist
 from django.template.loader import get_template as django_get_template
 from django.urls import reverse_lazy
-from django.utils import dateparse
+from django.utils import dateparse, timezone
 from django.utils.encoding import smart_str
 from django.utils.http import urlsafe_base64_encode
 from django.utils.safestring import SafeString
@@ -93,12 +93,46 @@ def date2string(dtime, formt, default):
         return default
 
 
-def daterange_filter(value, variable):
-    start = dateparse.parse_datetime(value["startDate"])
-    end = dateparse.parse_datetime(value["endDate"])
+@overload
+def dt_to_tz(value: datetime) -> datetime: ...
+
+
+@overload
+def dt_to_tz(value: None) -> None: ...
+
+
+def dt_to_tz(value: datetime | None) -> datetime | None:
+    # Naive fields (USE_TZ=False) hold wall-clock time in TIME_ZONE; aware
+    # client instants must be converted there before stripping tzinfo.
+    if value is not None and timezone.is_aware(value) and not settings.USE_TZ:
+        value = timezone.make_naive(value, timezone.get_default_timezone())
+    return value
+
+
+def daterange_filter(
+    value: dict[str, datetime | str], variable: str, variable_end: str | None = None
+) -> dict[str, datetime | None]:
+    if isinstance(value["startDate"], str):
+        start_dt = dateparse.parse_datetime(value["startDate"])
+    else:
+        start_dt = value["startDate"]
+    if isinstance(value["endDate"], str):
+        end_dt = dateparse.parse_datetime(value["endDate"])
+    else:
+        end_dt = value["endDate"]
+
+    # Convert to field timezone if necessary
+    start = dt_to_tz(start_dt)
+    end = dt_to_tz(end_dt)
+
+    # Set variable_end to variable if not provided
+    if variable_end is None:
+        variable_end = variable
+
+    # Build the filter dictionary
     result = {
         f"{variable}__gte": start,
-        f"{variable}__lte": end,
+        f"{variable_end}__lte": end,
     }
     return result
 
@@ -819,6 +853,25 @@ class DateRangeFilter:
             label,
             lambda x: Q(
                 **daterange_filter(x, field),
+            ),
+            "daterange",
+        )
+
+
+class DateRangeFilterInterval:
+    """
+    Daterange filter over two fields: keeps the rows whose interval
+    [field_ini, field_end] lies inside the picked range (not mere overlap)
+    """
+
+    @classmethod
+    def factory(
+        cls, field_ini: str, field_end: str, label: str
+    ) -> tuple[str, Callable[[dict[str, datetime | str]], Q], str]:
+        return (
+            label,
+            lambda x: Q(
+                **daterange_filter(x, field_ini, field_end),
             ),
             "daterange",
         )
