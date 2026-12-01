@@ -182,7 +182,7 @@ def monthname(value):
     elif value == 9:
         return __("September")
     elif value == 10:
-        return __("Octuber")
+        return __("October")
     elif value == 11:
         return __("November")
     elif value == 12:

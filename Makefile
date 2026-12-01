@@ -1,4 +1,4 @@
-.PHONY: cleancache lint test tox release-guards build-check publish
+.PHONY: cleancache lint test tox locales release-guards build-check publish
 
 VERSION := $(shell grep -oP '__version__ = "\K[^"]+' codenerix/__init__.py)
 
@@ -19,6 +19,15 @@ lint:
 test:
 	-# Run tests...
 	uv run python -m pytest
+
+locales:
+	-# Rebuild and compile the translation catalogues (needs gettext)...
+	@# Run from the package with the test settings, so the catalogue holds this
+	@# package's strings only, whatever project it is linked into.
+	cd codenerix && DJANGO_SETTINGS_MODULE=codenerix.tests.settings \
+		uv run django-admin makemessages -l en -l es --ignore 'tests/*'
+	cd codenerix && DJANGO_SETTINGS_MODULE=codenerix.tests.settings \
+		uv run django-admin compilemessages
 
 tox:
 	-# Run tests in all environments...

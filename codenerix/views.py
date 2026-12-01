@@ -3927,11 +3927,12 @@ class GenList(GenBase, ListView):  # pyright: ignore[reportIncompatibleVariableO
                 return response
 
             # File is too big
+            # Literal msgid with "{}": an f-string inside __() is never extracted
+            # nor matched by the catalog, so the message was never translated
             msg = __(
-                f"The file is very big ({data_output_len / 1000000.0}M). Change the parameter "
-                "FILE_DOWNLOAD_SIZE_MAX (in Megabytes) of the "
-                "config",
-            )
+                "The file is very big ({}M). Change the parameter "
+                "FILE_DOWNLOAD_SIZE_MAX (in Megabytes) of the config",
+            ).format(data_output_len / 1000000.0)
             logger.error(f"Download failed (Size Limit): {msg}")
 
             result = {

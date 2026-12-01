@@ -69,6 +69,18 @@ class Command(BaseCommand, Debugger):
 
         # Named (optional) arguments
         parser.add_argument(
+            "--ignore",
+            action="append",
+            dest="ignore",
+            default=[],
+            metavar="PATTERN",
+            help="Extra pattern passed to makemessages --ignore (repeatable), "
+            "e.g. a linked library that builds its own catalogs; 'env' is "
+            "always ignored",
+        )
+
+        # Named (optional) arguments
+        parser.add_argument(
             "--compile",
             action="store_true",
             dest="compile",
@@ -249,6 +261,9 @@ class Command(BaseCommand, Debugger):
                 )
 
         # Ready to go
+        ignore_args = [
+            arg for pattern in ["env", *options["ignore"]] for arg in ("--ignore", pattern)
+        ]
         if not options["compile"]:
             for code, name in settings.LANGUAGES:
                 self.debug(
@@ -262,8 +277,7 @@ class Command(BaseCommand, Debugger):
                         "makemessages",
                         "-v0",
                         "--symlinks",
-                        "--ignore",
-                        "env",
+                        *ignore_args,
                         "-l",
                         code,
                     ],
@@ -283,8 +297,7 @@ class Command(BaseCommand, Debugger):
                         "makemessages",
                         "-v0",
                         "--symlinks",
-                        "--ignore",
-                        "env",
+                        *ignore_args,
                         "-d",
                         "djangojs",
                         "-l",

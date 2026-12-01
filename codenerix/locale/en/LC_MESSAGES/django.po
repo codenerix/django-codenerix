@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-06 14:26+0100\n"
+"POT-Creation-Date: 2026-12-01 06:37-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,631 +17,766 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: codenerix/constants.py:24
+#: constants.py:24
 msgid "Kilogram"
 msgstr ""
 
-#: codenerix/constants.py:25
+#: constants.py:25
 msgid "Gram"
 msgstr ""
 
-#: codenerix/constants.py:27
+#: constants.py:27
 msgid "Pound"
 msgstr ""
 
-#: codenerix/constants.py:28
+#: constants.py:28
 msgid "Ounce"
 msgstr ""
 
-#: codenerix/constants.py:29
+#: constants.py:29
 msgid "Stone"
 msgstr ""
 
-#: codenerix/constants.py:34
+#: constants.py:34
 msgid "Metre"
 msgstr ""
 
-#: codenerix/constants.py:35
+#: constants.py:35
 msgid "Centimetre"
 msgstr ""
 
-#: codenerix/constants.py:36
+#: constants.py:36
 msgid "Kilometre"
 msgstr ""
 
-#: codenerix/constants.py:38
+#: constants.py:38
 msgid "Mile"
 msgstr ""
 
-#: codenerix/constants.py:39
+#: constants.py:39
 msgid "Yard"
 msgstr ""
 
-#: codenerix/constants.py:40
+#: constants.py:40
 msgid "Feet"
 msgstr ""
 
-#: codenerix/constants.py:41
+#: constants.py:41
 msgid "Inch"
 msgstr ""
 
-#: codenerix/constants.py:46
+#: constants.py:46
 msgid "Cubic metre"
 msgstr ""
 
-#: codenerix/constants.py:47
+#: constants.py:47
 msgid "Cubic decimetre"
 msgstr ""
 
-#: codenerix/constants.py:48
+#: constants.py:48
 msgid "Litre"
 msgstr ""
 
-#: codenerix/constants.py:49
+#: constants.py:49
 msgid "Mililitre"
 msgstr ""
 
-#: codenerix/constants.py:51
+#: constants.py:51
 msgid "UK Gallon"
 msgstr ""
 
-#: codenerix/constants.py:52
+#: constants.py:52
 msgid "UK Pint"
 msgstr ""
 
-#: codenerix/constants.py:54
+#: constants.py:54
 msgid "US Gallon"
 msgstr ""
 
-#: codenerix/constants.py:55
+#: constants.py:55
 msgid "US Pint"
 msgstr ""
 
-#: codenerix/constants.py:57
+#: constants.py:57
 msgid "Cubic feet"
 msgstr ""
 
-#: codenerix/constants.py:58
+#: constants.py:58
 msgid "Cubic yard"
 msgstr ""
 
-#: codenerix/context.py:40
+#: context.py:40
 msgid ""
 "WARNING: No version set to this code, add VERSION contant to your "
 "configuration"
 msgstr ""
 
-#: codenerix/context.py:103
+#: context.py:103
 msgid "WARNING: CODENERIX_CSS is not set in your configuration!!!"
 msgstr ""
 
-#: codenerix/context.py:108
+#: context.py:108
 msgid "WARNING: CODENERIX_JS is not set in your configuration!!!"
 msgstr ""
 
-#: codenerix/context.py:129
+#: context.py:129
 msgid "From"
 msgstr ""
 
-#: codenerix/context.py:130
+#: context.py:130
 msgid "To"
 msgstr ""
 
-#: codenerix/context.py:131
+#: context.py:131
 msgid "Apply"
 msgstr ""
 
-#: codenerix/context.py:132 codenerix/templates/codenerix/addmodal.html:43
-#: codenerix/templates/codenerix/addmodal.html:44
-#: codenerix/templates/codenerix/formmodal.html:73
-#: codenerix/templates/codenerix/remote_log.html:29
-#: codenerix/templates/codenerix/remote_log.html:30
-#: codenerix/templates/codenerix/remote_log.html:40
-#: codenerix/templates/codenerix/remote_log.html:41
+#: context.py:132 templates/codenerix/addmodal.html:43
+#: templates/codenerix/addmodal.html:44 templates/codenerix/formmodal.html:73
+#: templates/codenerix/remote_log.html:29
+#: templates/codenerix/remote_log.html:30
+#: templates/codenerix/remote_log.html:40
+#: templates/codenerix/remote_log.html:41 views.py:745
 msgid "Cancel"
 msgstr ""
 
-#: codenerix/context.py:133
+#: context.py:133
 msgid "Su"
 msgstr ""
 
-#: codenerix/context.py:134
+#: context.py:134
 msgid "Mo"
 msgstr ""
 
-#: codenerix/context.py:135
+#: context.py:135
 msgid "Tu"
 msgstr ""
 
-#: codenerix/context.py:136
+#: context.py:136
 msgid "We"
 msgstr ""
 
-#: codenerix/context.py:137
+#: context.py:137
 msgid "Th"
 msgstr ""
 
-#: codenerix/context.py:138
+#: context.py:138
 msgid "Fr"
 msgstr ""
 
-#: codenerix/context.py:139
+#: context.py:139
 msgid "Sa"
 msgstr ""
 
-#: codenerix/context.py:140
+#: context.py:140 helpers.py:167
 msgid "January"
 msgstr ""
 
-#: codenerix/context.py:141
+#: context.py:141 helpers.py:169
 msgid "February"
 msgstr ""
 
-#: codenerix/context.py:142
+#: context.py:142 helpers.py:171
 msgid "March"
 msgstr ""
 
-#: codenerix/context.py:143
+#: context.py:143 helpers.py:173
 msgid "April"
 msgstr ""
 
-#: codenerix/context.py:144
+#: context.py:144 helpers.py:175
 msgid "May"
 msgstr ""
 
-#: codenerix/context.py:145
+#: context.py:145 helpers.py:177
 msgid "June"
 msgstr ""
 
-#: codenerix/context.py:146
+#: context.py:146 helpers.py:179
 msgid "July"
 msgstr ""
 
-#: codenerix/context.py:147
+#: context.py:147 helpers.py:181
 msgid "August"
 msgstr ""
 
-#: codenerix/context.py:148
+#: context.py:148 helpers.py:183
 msgid "September"
 msgstr ""
 
-#: codenerix/context.py:149
+#: context.py:149 helpers.py:185
 msgid "October"
 msgstr ""
 
-#: codenerix/context.py:150
+#: context.py:150 helpers.py:187
 msgid "November"
 msgstr ""
 
-#: codenerix/context.py:151
+#: context.py:151 helpers.py:189
 msgid "December"
 msgstr ""
 
-#: codenerix/djng/field_mixins.py:45
+#: djng/field_mixins.py:45
 #, python-format
 msgid "Ensure this value has at least %(limit_value)d character"
 msgid_plural "Ensure this value has at least %(limit_value)d characters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: codenerix/djng/field_mixins.py:57
+#: djng/field_mixins.py:57
 #, python-format
 msgid "Ensure this value has at most %(limit_value)d character"
 msgid_plural "Ensure this value has at most %(limit_value)d characters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: codenerix/djng/field_mixins.py:115
+#: djng/field_mixins.py:115
 msgid "This input self does not contain valid data."
 msgstr ""
 
-#: codenerix/fields.py:77
+#: fields.py:77
 msgid "Invalid date"
 msgstr ""
 
-#: codenerix/fields.py:79
+#: fields.py:79
 msgid "Date too old"
 msgstr ""
 
-#: codenerix/fields.py:88 codenerix/multi_email_field/forms.py:10
+#: fields.py:88 multi_email_field/forms.py:10
 msgid "Enter valid email addresses."
 msgstr ""
 
-#: codenerix/fields.py:130
+#: fields.py:130
 msgid "Incorrect, please try again."
 msgstr ""
 
-#: codenerix/fields.py:131
+#: fields.py:131
 msgid "Error verifying input, please try again."
 msgstr ""
 
-#: codenerix/forms.py:92
+#: forms.py:92
 msgid "Invalid ID detected in SelectMultiple"
 msgstr ""
 
-#: codenerix/forms.py:167
+#: forms.py:167
 msgid "Invalid color"
 msgstr ""
 
-#: codenerix/models.py:42 codenerix/models.py:421
+#: helpers.py:520
+msgid "ERROR: dic has repeated elements"
+msgstr ""
+
+#: helpers.py:949
+msgid "Tree"
+msgstr ""
+
+#: helpers.py:950
+msgid "Table"
+msgstr ""
+
+#: helpers.py:951
+msgid "Query"
+msgstr ""
+
+#: helpers.py:952
+msgid "Flat"
+msgstr ""
+
+#: helpers.py:953
+msgid "Schema"
+msgstr ""
+
+#: helpers.py:954
+msgid "Columns"
+msgstr ""
+
+#: helpers.py:955
+msgid "Source"
+msgstr ""
+
+#: helpers.py:956
+msgid "Simple"
+msgstr ""
+
+#: helpers.py:957
+msgid "Search in keys and values"
+msgstr ""
+
+#: helpers.py:958
+msgid "Level"
+msgstr ""
+
+#: helpers.py:959
+msgid "Visible keys"
+msgstr ""
+
+#: helpers.py:960
+msgid "Expand"
+msgstr ""
+
+#: helpers.py:961
+msgid "Collapse"
+msgstr ""
+
+#: helpers.py:962
+msgid "rows of"
+msgstr ""
+
+#: helpers.py:963
+msgid "filter"
+msgstr ""
+
+#: helpers.py:964
+msgid "results"
+msgstr ""
+
+#: helpers.py:965
+msgid "Invalid filter"
+msgstr ""
+
+#: helpers.py:966
+msgid "Filter by path or value"
+msgstr ""
+
+#: helpers.py:967
+msgid "leaves"
+msgstr ""
+
+#: helpers.py:968
+msgid "Path"
+msgstr ""
+
+#: helpers.py:969
+msgid "Type"
+msgstr ""
+
+#: helpers.py:970
+msgid "Value"
+msgstr ""
+
+#: helpers.py:971
+msgid "Types"
+msgstr ""
+
+#: helpers.py:972
+msgid "Occurrences"
+msgstr ""
+
+#: helpers.py:973
+msgid "Examples"
+msgstr ""
+
+#: helpers.py:974
+msgid "Copy"
+msgstr ""
+
+#: helpers.py:975
+msgid "Copied"
+msgstr ""
+
+#: helpers.py:976
+msgid "Show original XML"
+msgstr ""
+
+#: helpers.py:977
+msgid "Show JSON"
+msgstr ""
+
+#: models.py:42 models.py:421 views.py:744
 msgid "Add"
 msgstr ""
 
-#: codenerix/models.py:43 codenerix/models.py:423
+#: models.py:43 models.py:423 views.py:746
 msgid "Change"
 msgstr ""
 
-#: codenerix/models.py:44 codenerix/models.py:425
-#: codenerix/templates/codenerix/details.html:81
-#: codenerix/templates/codenerix/details.html:82
-#: codenerix/templates/codenerix/details.html:84
-#: codenerix/templates/codenerix/details.html:85
-#: codenerix/templates/codenerix/details.html:160
-#: codenerix/templates/codenerix/details.html:161
-#: codenerix/templates/codenerix/details.html:163
-#: codenerix/templates/codenerix/details.html:164
-#: codenerix/templates/codenerix/formmodal.html:62
-#: codenerix/templates/codenerix/formmodal.html:63
-#: codenerix/templates/codenerix/formmodal.html:65
-#: codenerix/templates/codenerix/formmodal.html:66
+#: models.py:44 models.py:425 templates/codenerix/details.html:81
+#: templates/codenerix/details.html:82 templates/codenerix/details.html:84
+#: templates/codenerix/details.html:85 templates/codenerix/details.html:160
+#: templates/codenerix/details.html:161 templates/codenerix/details.html:163
+#: templates/codenerix/details.html:164 templates/codenerix/formmodal.html:62
+#: templates/codenerix/formmodal.html:63 templates/codenerix/formmodal.html:65
+#: templates/codenerix/formmodal.html:66 views.py:750
 msgid "Delete"
 msgstr ""
 
-#: codenerix/models.py:170 codenerix/models.py:882
-#: codenerix/models_people.py:109
+#: models.py:170 models.py:882 models_people.py:109
 msgid "Created"
 msgstr ""
 
-#: codenerix/models.py:175
+#: models.py:175
 msgid "Updated"
 msgstr ""
 
-#: codenerix/models.py:261
+#: models.py:261
 #, python-format
 msgid "Cannot delete item, relationship with %(model_name)s"
 msgstr ""
 
-#: codenerix/models.py:365 codenerix/models.py:439 codenerix/models.py:496
+#: models.py:365 models.py:439 models.py:496
 msgid "Action"
 msgstr ""
 
-#: codenerix/models.py:434 codenerix/models.py:491
+#: models.py:434 models.py:491 views.py:748
 msgid "Date"
 msgstr ""
 
-#: codenerix/models.py:435 codenerix/models.py:502 codenerix/models.py:883
+#: models.py:435 models.py:502 models.py:883
 msgid "Actual user"
 msgstr ""
 
-#: codenerix/models.py:436 codenerix/models.py:507 codenerix/models.py:884
+#: models.py:436 models.py:507 models.py:884
 msgid "Original user"
 msgstr ""
 
-#: codenerix/models.py:438 codenerix/models.py:512
+#: models.py:438 models.py:512
 msgid "APP Name"
 msgstr ""
 
-#: codenerix/models.py:442 codenerix/models.py:500 codenerix/models.py:881
+#: models.py:442 models.py:500 models.py:881
 msgid "ID"
 msgstr ""
 
-#: codenerix/models.py:444 codenerix/models.py:538
+#: models.py:444 models.py:538
 msgid "Txt"
 msgstr ""
 
-#: codenerix/models.py:456
+#: models.py:456
 msgid "add"
 msgstr ""
 
-#: codenerix/models.py:457
+#: models.py:457
 msgid "addition"
 msgstr ""
 
-#: codenerix/models.py:463
+#: models.py:463
 msgid "change"
 msgstr ""
 
-#: codenerix/models.py:464
+#: models.py:464
 msgid "changed"
 msgstr ""
 
-#: codenerix/models.py:470
+#: models.py:470
 msgid "edit"
 msgstr ""
 
-#: codenerix/models.py:471
+#: models.py:471
 msgid "edition"
 msgstr ""
 
-#: codenerix/models.py:477
+#: models.py:477
 msgid "delete"
 msgstr ""
 
-#: codenerix/models.py:478
+#: models.py:478
 msgid "deleted"
 msgstr ""
 
-#: codenerix/models_people.py:57 codenerix/models_people.py:106
-#: codenerix_geodata/models.py:36 codenerix_geodata/models.py:46
-#: codenerix_geodata/models.py:115 codenerix_geodata/models.py:125
-#: codenerix_geodata/models.py:135 codenerix_geodata/views.py:106
-#: codenerix_geodata/views.py:125 codenerix_geodata/views.py:185
-#: codenerix_geodata/views.py:223 codenerix_geodata/views.py:313
-#: codenerix_geodata/views.py:378 codenerix_geodata/views.py:490
-#: codenerix_geodata/views.py:577 codenerix_geodata/views.py:747
-#: codenerix_geodata/views.py:833
+#: models_people.py:57 models_people.py:106
 msgid "Name"
 msgstr ""
 
-#: codenerix/models_people.py:63 codenerix/models_people.py:107
+#: models_people.py:63 models_people.py:107
 msgid "Surname"
 msgstr ""
 
-#: codenerix/models_people.py:69 codenerix/models_people.py:111
+#: models_people.py:69 models_people.py:111
 msgid "Disabled from"
 msgstr ""
 
-#: codenerix/models_people.py:105
+#: models_people.py:105
 msgid "User"
 msgstr ""
 
-#: codenerix/models_people.py:108
+#: models_people.py:108
 msgid "Email"
 msgstr ""
 
-#: codenerix/models_people.py:110 codenerix/models_people.py:133
+#: models_people.py:110 models_people.py:133
 msgid "Active"
 msgstr ""
 
-#: codenerix/models_people.py:135
-#: codenerix/templatetags/codenerix_common.py:152
+#: models_people.py:135 templatetags/codenerix_common.py:152 views.py:1956
 msgid "Yes"
 msgstr ""
 
-#: codenerix/models_people.py:135
-#: codenerix/templatetags/codenerix_common.py:154
+#: models_people.py:135 templatetags/codenerix_common.py:154 views.py:1956
 msgid "No"
 msgstr ""
 
-#: codenerix/models_people.py:186
+#: models_people.py:186
 msgid "Administrator"
 msgstr ""
 
-#: codenerix/models_people.py:210
+#: models_people.py:210
 msgid "Cannot delete to yourself"
 msgstr ""
 
-#: codenerix/templates/codenerix/add.html:26
-#: codenerix/templates/codenerix/addmodal.html:27
+#: templates/codenerix/add.html:26 templates/codenerix/addmodal.html:27
 msgid "Adding new"
 msgstr ""
 
-#: codenerix/templates/codenerix/addmodal.html:41
-#: codenerix/templates/codenerix/addmodal.html:42
-#: codenerix/templates/codenerix/formmodal.html:70
-#: codenerix/templates/codenerix/formmodal.html:71
+#: templates/codenerix/addmodal.html:41 templates/codenerix/addmodal.html:42
+#: templates/codenerix/formmodal.html:70 templates/codenerix/formmodal.html:71
+#: views.py:767
 msgid "Save"
 msgstr ""
 
-#: codenerix/templates/codenerix/details.html:67
-#: codenerix/templates/codenerix/details.html:68
-#: codenerix/templates/codenerix/details.html:146
-#: codenerix/templates/codenerix/details.html:147
+#: templates/codenerix/details.html:67 templates/codenerix/details.html:68
+#: templates/codenerix/details.html:146 templates/codenerix/details.html:147
+#: views.py:753
 msgid "Edit"
 msgstr ""
 
-#: codenerix/templates/codenerix/details.html:76
-#: codenerix/templates/codenerix/detailsmodal_log.html:43
+#: templates/codenerix/details.html:76
+#: templates/codenerix/detailsmodal_log.html:43
 msgid "Go to back"
 msgstr ""
 
-#: codenerix/templates/codenerix/details.html:77
-#: codenerix/templates/codenerix/details.html:155
-#: codenerix/templates/codenerix/details.html:156
-#: codenerix/templates/codenerix/detailsmodal_log.html:44
-#: codenerix/templates/codenerix/detailsmodal_log.html:99
-#: codenerix/templates/codenerix/detailsmodal_log.html:100
+#: templates/codenerix/details.html:77 templates/codenerix/details.html:155
+#: templates/codenerix/details.html:156
+#: templates/codenerix/detailsmodal_log.html:44
+#: templates/codenerix/detailsmodal_log.html:99
+#: templates/codenerix/detailsmodal_log.html:100 views.py:756
 msgid "Go back"
 msgstr ""
 
-#: codenerix/templates/codenerix/details.html:85
-#: codenerix/templates/codenerix/details.html:164
-#: codenerix/templates/codenerix/form.html:96
-#: codenerix/templates/codenerix/form.html:592
-#: codenerix/templates/codenerix/formmodal.html:66
+#: templates/codenerix/details.html:85 templates/codenerix/details.html:164
+#: templates/codenerix/form.html:96 templates/codenerix/form.html:592
+#: templates/codenerix/formmodal.html:66
 msgid "Are you sure you would like to delete this register?"
 msgstr ""
 
-#: codenerix/templates/codenerix/form.html:58
-#: codenerix/templates/codenerix/formmodal.html:27
+#: templates/codenerix/form.html:58 templates/codenerix/formmodal.html:27
 msgid "Editing"
 msgstr ""
 
-#: codenerix/templates/codenerix/form.html:79
-#: codenerix/templates/codenerix/form.html:575
+#: templates/codenerix/form.html:79 templates/codenerix/form.html:575
 msgid "You will loose all your changes, are you sure?"
 msgstr ""
 
-#: codenerix/templates/codenerix/sublistmodal.html:27
+#: templates/codenerix/sublistmodal.html:27 views.py:3964
 msgid "List"
 msgstr ""
 
-#: codenerix/templates/codenerix/sublistmodal.html:93
-#: codenerix/templates/codenerix/sublistmodal.html:94
+#: templates/codenerix/sublistmodal.html:93
+#: templates/codenerix/sublistmodal.html:94
 msgid "Close"
 msgstr ""
 
-#: codenerix/templatetags/codenerix_common.py:284
+#: templatetags/codenerix_common.py:284
 msgid "True"
 msgstr ""
 
-#: codenerix/templatetags/codenerix_common.py:286
+#: templatetags/codenerix_common.py:286
 msgid "False"
 msgstr ""
 
-#: codenerix/widgets.py:113
-msgid "Press * and select an option"
+#: views.py:747
+msgid "Clean filters"
 msgstr ""
 
-#: codenerix/widgets.py:276
-msgid "Select an option"
+#: views.py:749 views.py:3390
+msgid "Day"
 msgstr ""
 
-#: codenerix/widgets.py:536 codenerix/widgets.py:540
-msgid "Press * or start typing"
+#: views.py:751
+msgid "Done"
 msgstr ""
 
-#: codenerix/widgets.py:846
+#: views.py:752
+msgid "Download"
+msgstr ""
+
+#: views.py:754
+msgid "Error"
+msgstr ""
+
+#: views.py:755
+msgid "Filters"
+msgstr ""
+
+#: views.py:757 views.py:3392 widgets.py:846
 msgid "Hour"
 msgstr ""
 
-#: codenerix/widgets.py:970
+#: views.py:758 views.py:3388
+msgid "Month"
+msgstr ""
+
+#: views.py:759 views.py:3394
+msgid "Minute"
+msgstr ""
+
+#: views.py:760
+msgid "Page number"
+msgstr ""
+
+#: views.py:761
+msgid "Please wait"
+msgstr ""
+
+#: views.py:762
+msgid "Print Excel"
+msgstr ""
+
+#: views.py:763
+msgid "Print CSV"
+msgstr ""
+
+#: views.py:764
+msgid "Print JSON"
+msgstr ""
+
+#: views.py:765
+msgid "Print JSONL"
+msgstr ""
+
+#: views.py:766
+msgid "Print BSON"
+msgstr ""
+
+#: views.py:768
+msgid "Save here"
+msgstr ""
+
+#: views.py:769
+msgid "Save & new"
+msgstr ""
+
+#: views.py:770
+msgid "Reload"
+msgstr ""
+
+#: views.py:771
+msgid "Rows per page"
+msgstr ""
+
+#: views.py:772
+msgid "Search"
+msgstr ""
+
+#: views.py:773 views.py:3396
+msgid "Second"
+msgstr ""
+
+#: views.py:774
+msgid "Time"
+msgstr ""
+
+#: views.py:775
+msgid "View"
+msgstr ""
+
+#: views.py:776
+msgid "Warning"
+msgstr ""
+
+#: views.py:777 views.py:3386
+msgid "Year"
+msgstr ""
+
+#: views.py:778
+msgid "registers"
+msgstr ""
+
+#: views.py:837
+msgid "The view/model definition requires, that this user must be a superuser"
+msgstr ""
+
+#: views.py:849
+msgid "The view/model definition requires, that this user must be from staff"
+msgstr ""
+
+#: views.py:1336
+msgid ""
+"You have used get_object accidentally, this function has been designed only "
+"for action_permission: detail, change and delete"
+msgstr ""
+
+#: views.py:1901
+msgid "Not allowed, this kind of requests has been prohibited for this view!"
+msgstr ""
+
+#: views.py:2434 views.py:2447 views.py:3067 views.py:3119
+msgid "All"
+msgstr ""
+
+#: views.py:3398
+msgid "Unknown"
+msgstr ""
+
+#: views.py:3933
+msgid ""
+"The file is very big ({}M). Change the parameter FILE_DOWNLOAD_SIZE_MAX (in "
+"Megabytes) of the config"
+msgstr ""
+
+#: views.py:3950
+msgid "Could not generate file: data_output is empty or None"
+msgstr ""
+
+#: views.py:4790
+msgid "This shouldn't happen, state is not $dirty or $pristine"
+msgstr ""
+
+#: views.py:4991
+msgid "Method not allowed, use POST to delete or DELETE on the detail url"
+msgstr ""
+
+#: views.py:5724 views.py:5767
+msgid "Manager"
+msgstr ""
+
+#: views.py:5724
+msgid "Log"
+msgstr ""
+
+#: views.py:5742
+msgid "Identification"
+msgstr ""
+
+#: views.py:5752
+msgid "Changes"
+msgstr ""
+
+#: views.py:5767
+msgid "RemoteLog"
+msgstr ""
+
+#: widgets.py:113
+msgid "Press * and select an option"
+msgstr ""
+
+#: widgets.py:276
+msgid "Select an option"
+msgstr ""
+
+#: widgets.py:536 widgets.py:540
+msgid "Press * or start typing"
+msgstr ""
+
+#: widgets.py:970
 msgid "Text Angular"
 msgstr ""
 
-#: codenerix/widgets.py:971
+#: widgets.py:971
 msgid "NG Quill"
 msgstr ""
 
-#: codenerix/widgets.py:972
+#: widgets.py:972
 msgid "Source code"
 msgstr ""
 
-#: codenerix/widgets.py:973
+#: widgets.py:973
 msgid "Preview"
 msgstr ""
 
-#: codenerix/widgets.py:1112
+#: widgets.py:1112
 msgid "Field deleted in the template"
 msgstr ""
 
-#: codenerix/widgets.py:1190
+#: widgets.py:1190
 msgid "We are working on this plugin, it will be ready for next version"
-msgstr ""
-
-#: codenerix_geodata/forms.py:46 codenerix_geodata/forms.py:62
-#: codenerix_geodata/forms.py:78 codenerix_geodata/forms.py:94
-#: codenerix_geodata/forms.py:110 codenerix_geodata/forms.py:125
-msgid "Details"
-msgstr ""
-
-#: codenerix_geodata/management/commands/populate_geodata.py:235
-msgid "Populates Continent, Country and City models"
-msgstr ""
-
-#: codenerix_geodata/models.py:51 codenerix_geodata/models.py:67
-#: codenerix_geodata/models.py:77 codenerix_geodata/models.py:82
-#: codenerix_geodata/models.py:99 codenerix_geodata/models.py:110
-#: codenerix_geodata/models.py:141 codenerix_geodata/models.py:158
-#: codenerix_geodata/models.py:168 codenerix_geodata/models.py:174
-#: codenerix_geodata/models.py:191 codenerix_geodata/models.py:201
-#: codenerix_geodata/views.py:184 codenerix_geodata/views.py:312
-#: codenerix_geodata/views.py:489
-msgid "Code"
-msgstr ""
-
-#: codenerix_geodata/models.py:83 codenerix_geodata/models.py:100
-msgid "Continent"
-msgstr ""
-
-#: codenerix_geodata/models.py:140 codenerix_geodata/models.py:157
-#: codenerix_geodata/models.py:206 codenerix_geodata/models.py:225
-#: codenerix_geodata/models.py:234 codenerix_geodata/models.py:254
-#: codenerix_geodata/views.py:752
-msgid "Country"
-msgstr ""
-
-#: codenerix_geodata/models.py:173 codenerix_geodata/models.py:190
-#: codenerix_geodata/models.py:207 codenerix_geodata/models.py:235
-#: codenerix_geodata/models.py:255
-msgid "Region"
-msgstr ""
-
-#: codenerix_geodata/models.py:208 codenerix_geodata/models.py:236
-#: codenerix_geodata/models.py:256 codenerix_geodata/views.py:750
-msgid "Province"
-msgstr ""
-
-#: codenerix_geodata/models.py:209
-msgid "Timezone"
-msgstr ""
-
-#: codenerix_geodata/models.py:226
-msgid "Time zone"
-msgstr ""
-
-#: codenerix_geodata/models.py:237 codenerix_geodata/models.py:258
-msgid "City"
-msgstr ""
-
-#: codenerix_geodata/models.py:238 codenerix_geodata/models.py:257
-msgid "Town"
-msgstr ""
-
-#: codenerix_geodata/models.py:239
-msgid "Zip code"
-msgstr ""
-
-#: codenerix_geodata/models.py:240 codenerix_geodata/models.py:260
-msgid "Address"
-msgstr ""
-
-#: codenerix_geodata/models.py:241 codenerix_geodata/models.py:261
-msgid "Phone"
-msgstr ""
-
-#: codenerix_geodata/models.py:259
-msgid "Zipcode"
-msgstr ""
-
-#: codenerix_geodata/views.py:186 codenerix_geodata/views.py:225
-#: codenerix_geodata/views.py:316 codenerix_geodata/views.py:392
-#: codenerix_geodata/views.py:495 codenerix_geodata/views.py:602
-#: codenerix_geodata/views.py:753 codenerix_geodata/views.py:858
-msgid "Code continent"
-msgstr ""
-
-#: codenerix_geodata/views.py:187 codenerix_geodata/views.py:319
-#: codenerix_geodata/views.py:397 codenerix_geodata/views.py:498
-#: codenerix_geodata/views.py:607 codenerix_geodata/views.py:756
-#: codenerix_geodata/views.py:863
-msgid "Name continent"
-msgstr ""
-
-#: codenerix_geodata/views.py:230
-msgid "Continent name"
-msgstr ""
-
-#: codenerix_geodata/views.py:314 codenerix_geodata/views.py:493
-#: codenerix_geodata/views.py:751
-msgid "Code country"
-msgstr ""
-
-#: codenerix_geodata/views.py:315 codenerix_geodata/views.py:386
-#: codenerix_geodata/views.py:494 codenerix_geodata/views.py:596
-#: codenerix_geodata/views.py:852
-msgid "Name country"
-msgstr ""
-
-#: codenerix_geodata/views.py:381 codenerix_geodata/views.py:580
-#: codenerix_geodata/views.py:591 codenerix_geodata/views.py:836
-#: codenerix_geodata/views.py:847
-msgid "Code self"
-msgstr ""
-
-#: codenerix_geodata/views.py:491
-msgid "Code region"
-msgstr ""
-
-#: codenerix_geodata/views.py:492 codenerix_geodata/views.py:585
-#: codenerix_geodata/views.py:841
-msgid "Name region"
-msgstr ""
-
-#: codenerix_geodata/views.py:748
-msgid "Time Zone"
-msgstr ""
-
-#: codenerix_geodata/views.py:749
-msgid "Code province"
 msgstr ""
