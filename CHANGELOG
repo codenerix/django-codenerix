@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.4.1] - 2026-12-01
+### Fixed
+- `obj_to_html()` no longer raises `UnicodeEncodeError` when the data holds a lone surrogate (for example from `json.loads('"\ud800"')`): the viewer payload is encoded as ASCII. 6.4.0 raised where 6.3.6 returned the HTML.
+- The viewer's "tree" view renders keys whose paths look alike, such as `{"a.b": 1, "a": {"b": 2}}`, and opens and closes each of them on its own; the "schema" view lists them as separate rows.
+- The viewer's "table" and "schema" views render keys named like JavaScript built-ins (`constructor`, `toString`, `__proto__`), and the "query" view no longer returns built-in members such as `a.constructor` for keys the data does not have.
+- The viewer's "query" view no longer builds an example from a built-in member when the first row lacks the column, and keys spelled like a generated example no longer break the example chips.
+- The viewer element carries `ng-non-bindable`, so AngularJS does not evaluate a `{{...}}` in the fallback on a page where the `codenerixObjViewer` directive is not registered. The 6.4.0 entry said AngularJS never evaluates it; that held only where the directive is registered.
+- "Copy" in the "source" view falls back to the legacy copy when the browser refuses the clipboard.
+- The viewer's text inputs have accessible labels, and its clickable items are buttons, reachable with the keyboard.
+- ERP forms show errors that belong to no field (`__all__` from `clean()`, or a field not on the form) in an alert instead of failing silently, and the field errors next to them are shown; a `{"error": ...}` answer is alerted too.
+- `manage.py touch` runs `collectstatic` and `clean` with the Python that runs it, so it works without the virtualenv active. The project's `manage` must therefore be a Python script (a link to `manage.py` is); a shell wrapper no longer works.
+- `get_current_request()` and `get_current_user()` return `None` once the request has ended, instead of the last request of that thread. Code that runs after the response, such as a streaming body or the response phase of an outer middleware, no longer sees the request either.
+- `GenList` selects the foreign keys its columns walk (`a__b`) when a column is a method, a property or a many-to-many, which until now dropped that optimisation for the whole list: one query fewer per row and foreign key. Lists whose `queryset` or `custom_queryset` uses `only()`, `defer()`, `values()`, `union()` (or another combined query) or `select_for_update()` are left as they were.
+- Type checkers accept a form class assigned to a `GenCreate` or `GenUpdate` subclass with django-stubs 6.1 or later.
+
+### Changed
+- ldap3 is imported only when the LDAP backend is used, so projects without it no longer load ldap3 and pyasn1 at start-up (and their DeprecationWarnings). New extra `django-codenerix[ldap]`; ldap3 stays a core dependency in 6.4.x and leaves it in 6.5.0, so LDAP projects should depend on the extra.
+- `manage.py clean_caches` exits with status 1, after trying every cache, when a memcached flush fails or `nc` is missing.
+- The viewer's "schema" view lists paths in the order they are first met: a top-level key that looks like an integer and holds a dict is followed by its own nested paths, where 6.4.0 listed every such key first (`0`, `1`, `0.x`, `1.y` is now `0`, `0.x`, `1`, `1.y`).
+- The viewer's internal `vm` changed (`vm.cell(row, column)`, per-column state objects, tree state keyed by id): a project that ships its own copy of `obj_viewer.html` must take the new one.
+- Callers whose `obj_to_html()` output leaves the browser (e-mail, PDF, admin pages) should pass `views=("simple",)`: inside the viewer the fallback is wrapped by a `<style>` rule that mail clients and PDF renderers may drop, and the viewer's payload makes the output about 1.5 times larger for large data (more for small data).
+
 ## [6.4.0] - 2026-11-19
 ### Added
 - `obj_to_html()` takes `views`, the list of views to offer and their order (the first one is shown on load): `tree`, `table`, `query`, `flat`, `schema`, `columns`, `source` and `simple`. `OBJ_TO_HTML_VIEWS` holds them in the default order. An unknown name, a repeated one or an empty list raises `ValueError`.
@@ -24,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `obj_to_html()` renders any value as its text: yattag only takes `str`, `int` and `float`, so a `UUID`, `date`, `datetime`, `time` or `bytes` (and `Decimal` before 6.3.4) raised `TypeError`. Values of the types it already took render as before.
 - Saving a `GenLogFull` model that changes a `Decimal`, `date`, `time` or `UUID` field no longer raises `TypeError`/`ValueError` before the row is written: the old value went into the change log unchecked, and bson's `json_util` cannot encode those types. It is now stored as its text, like the new value already was.
-- CSV, XLS and JSON exports encode dict cells with `DjangoJSONEncoder`, so a dict holding a `Decimal`, a date or a `UUID` no longer makes the export fail.
+- XLS, CSV, JSON, JSONL and BSON exports encode dict cells with `DjangoJSONEncoder`, so a dict holding a `Decimal`, a date or a `UUID` no longer makes the export fail.
 
 ## [6.3.4] - 2026-11-06
 ### Fixed
