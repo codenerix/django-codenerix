@@ -25,7 +25,7 @@ locales:
 	@# Run from the package with the test settings, so the catalogue holds this
 	@# package's strings only, whatever project it is linked into.
 	cd codenerix && DJANGO_SETTINGS_MODULE=codenerix.tests.settings \
-		uv run django-admin makemessages -l en -l es --ignore 'tests/*'
+		uv run django-admin cdnx_makemessages -l en -l es --ignore 'tests/*'
 	cd codenerix && DJANGO_SETTINGS_MODULE=codenerix.tests.settings \
 		uv run django-admin compilemessages
 

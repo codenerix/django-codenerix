@@ -274,7 +274,7 @@ class Command(BaseCommand, Debugger):
                     (["sudo"] if sudo else [])
                     + [
                         f"{basedir}/manage.py",
-                        "makemessages",
+                        "cdnx_makemessages",
                         "-v0",
                         "--symlinks",
                         *ignore_args,
@@ -294,7 +294,7 @@ class Command(BaseCommand, Debugger):
                     (["sudo"] if sudo else [])
                     + [
                         f"{basedir}/manage.py",
-                        "makemessages",
+                        "cdnx_makemessages",
                         "-v0",
                         "--symlinks",
                         *ignore_args,

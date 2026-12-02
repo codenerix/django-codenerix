@@ -1,4 +1,4 @@
-"""manage.py locales: --ignore patterns reach both makemessages runs."""
+"""manage.py locales: --ignore patterns reach both cdnx_makemessages runs."""
 
 import subprocess
 from pathlib import Path
@@ -24,7 +24,7 @@ def _run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *args: str) -> list[li
         ROOT_URLCONF="proj.urls", BASE_DIR=str(tmp_path), LANGUAGES=[("es", "Spanish")]
     ):
         call_command("locales", "--noguess", *args)
-    return [c for c in calls if "makemessages" in c]
+    return [c for c in calls if "cdnx_makemessages" in c]
 
 
 def _ignored(cmd: list[str]) -> list[str]:

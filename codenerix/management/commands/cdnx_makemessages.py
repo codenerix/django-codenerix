@@ -25,5 +25,7 @@ from django.core.management.commands.makemessages import (
 class Command(MakeMessagesCommand):
     # CODENERIX marks strings with gettext_lazy imported as "__", which is not
     # one of xgettext's or Django's keywords: without this those strings are
-    # never extracted and end up obsolete in the catalogs.
+    # never extracted and end up obsolete in the catalogs. A name of its own, so
+    # Django's makemessages stays as it is in every project.
+    help = MakeMessagesCommand.help + ' Also extracts strings marked with "__".'
     xgettext_options = [*MakeMessagesCommand.xgettext_options, "--keyword=__"]
