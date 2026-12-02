@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 06:37-0600\n"
+"POT-Creation-Date: 2026-12-01 23:49-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -773,10 +773,10 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
-#: widgets.py:1112
+#: widgets.py:1113
 msgid "Field deleted in the template"
 msgstr ""
 
-#: widgets.py:1190
+#: widgets.py:1192
 msgid "We are working on this plugin, it will be ready for next version"
 msgstr ""
