@@ -9,7 +9,6 @@ import importlib.metadata
 import os
 import subprocess
 import sys
-import sysconfig
 import textwrap
 from pathlib import Path
 from typing import Any
@@ -21,6 +20,7 @@ from django.test import override_settings
 from packaging.requirements import Requirement
 
 from codenerix.authbackend import ActiveDirectoryGroupMembershipSSLBackend
+from codenerix.tests.dist_metadata import installed_distribution
 
 # ldap3 is imported here on purpose, its pyasn1 deprecations are not ours
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
@@ -245,16 +245,6 @@ def test_refused_link_and_user_lock(
     assert User.objects.get(username="ann").is_active is active
 
 
-def _installed_distribution(name: str) -> importlib.metadata.Distribution:
-    # The metadata installed in the running environment (what pip and uv read),
-    # not the first match on sys.path: "" and the editable .pth put the checkout
-    # there, where an old setup.py develop may have left a stale *.egg-info
-    paths = sorted({sysconfig.get_paths()["purelib"], sysconfig.get_paths()["platlib"]})
-    found = list(importlib.metadata.distributions(name=name, path=paths))
-    assert len(found) == 1, [d.metadata["Version"] for d in found]
-    return found[0]
-
-
 def _assert_ldap3_only_in_the_extra(dist: importlib.metadata.Distribution) -> None:
     requires = [Requirement(r) for r in dist.requires or []]
     ldap3 = [r for r in requires if r.name == "ldap3"]
@@ -267,7 +257,7 @@ def _assert_ldap3_only_in_the_extra(dist: importlib.metadata.Distribution) -> No
 
 def test_ldap3_only_in_the_extra() -> None:
     # 6.5.0: ldap3 left the core dependencies; only django-codenerix[ldap] brings it
-    _assert_ldap3_only_in_the_extra(_installed_distribution("django-codenerix"))
+    _assert_ldap3_only_in_the_extra(installed_distribution("django-codenerix"))
 
 
 def test_ldap3_check_ignores_stale_metadata_on_sys_path(
@@ -285,6 +275,6 @@ def test_ldap3_check_ignores_stale_metadata_on_sys_path(
     monkeypatch.syspath_prepend(str(tmp_path))
     # The plain lookup reads the stale metadata, as on carmen
     assert importlib.metadata.version("django-codenerix") == "5.0.80"
-    dist = _installed_distribution("django-codenerix")
+    dist = installed_distribution("django-codenerix")
     assert dist.metadata["Version"] != "5.0.80"
     _assert_ldap3_only_in_the_extra(dist)

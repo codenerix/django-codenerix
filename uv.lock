@@ -515,7 +515,7 @@ requires-dist = [
     { name = "pillow" },
     { name = "pyinstrument" },
     { name = "pymongo" },
-    { name = "pyotp" },
+    { name = "pyotp", specifier = "<2.12" },
     { name = "python-dateutil" },
     { name = "pytz" },
     { name = "standard-imghdr" },

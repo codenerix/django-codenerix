@@ -46,7 +46,8 @@ dependencies = [
     "openpyxl==3.1.2",
     "pyinstrument",
     "pymongo",
-    "pyotp",
+    # 2.12 refuses an interval above 120 s; the mail OTP uses OTP_BYMAIL_INTERVAL (300)
+    "pyotp<2.12",
     "python-dateutil",
     "pytz",
     "standard-imghdr",

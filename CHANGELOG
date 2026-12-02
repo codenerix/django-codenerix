@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Field deleted in the template" was marked inside an f-string, which xgettext reads only from gettext 0.23: a catalog rebuilt with an older gettext lost its translation.
 - `monthname(10)` returned "Octuber"; the "file too big" download error was built with an f-string inside `__()` and was never translated.
 - The catalogs are rebuilt from the package itself (`make locales`), not from a project it is linked into. They no longer carry django-codenerix-geodata's strings, which that package now ships in its own catalog: update both together.
+- `pyotp` is limited to `<2.12`: pyotp 2.12 refuses an interval above 120 seconds and the mail OTP uses `OTP_BYMAIL_INTERVAL` (300 seconds by default), so an install without the lock got pyotp 2.12 and every mail OTP login failed with `ValueError`. Keeping 5 minutes with an interval pyotp accepts is left for a later release.
 - `manage.py locales` runs its subcommands with the Python that runs it, so it works without the virtualenv active.
 - Daterange filters with `USE_TZ = False`: the picker sends UTC instants, and they reached the query aware, so SQLite and MySQL refused it and a `DateField` compared against the UTC date (one day early in timezones east of UTC). The bounds are now converted to `TIME_ZONE` and made naive (`dt_to_tz()`). With `USE_TZ = True` nothing changes. Lists that compensated for the old offset by hand will now be off by it.
 
