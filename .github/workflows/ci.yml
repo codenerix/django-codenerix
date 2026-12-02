@@ -65,6 +65,12 @@ jobs:
         uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           cache-suffix: py${{ matrix.python-version }}
+      - name: Install gettext
+        # xgettext for test_cdnx_makemessages, which fails here instead of skipping
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gettext
+          xgettext --version
       - name: Sync (dev)
         run: uv sync --locked --python ${{ matrix.python-version }}
       - name: pytest

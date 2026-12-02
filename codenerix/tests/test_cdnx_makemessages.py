@@ -3,6 +3,7 @@
 Django's makemessages is left alone: codenerix does not override it.
 """
 
+import os
 import shutil
 from pathlib import Path
 
@@ -19,8 +20,10 @@ SAMPLE = (
     'B = _("Marked with underscore")\n'
 )
 
+# Skipped only off CI: the CI test job installs gettext, so there it must run
 needs_gettext = pytest.mark.skipif(
-    shutil.which("xgettext") is None, reason="gettext tools not installed"
+    shutil.which("xgettext") is None and not os.environ.get("CI"),
+    reason="gettext tools not installed",
 )
 
 
