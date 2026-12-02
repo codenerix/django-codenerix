@@ -1109,7 +1109,9 @@ class MultiBlockWysiwygInput(WysiwygAngularRender):
         )
         html += "<label>{{key}}</label>"
 
-        html += f'<div ng-show="block.deleted"><p class="text-danger">{_("Field deleted in the template")}</p></div>'
+        # Outside the f-string: xgettext before 0.23 does not look inside one
+        deleted = _("Field deleted in the template")
+        html += f'<div ng-show="block.deleted"><p class="text-danger">{deleted}</p></div>'
         html += self.render_wysiwyg(
             ngmodel="block.value",
             extraif='block.type=="string" && ',
