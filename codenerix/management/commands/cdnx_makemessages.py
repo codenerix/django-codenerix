@@ -22,7 +22,8 @@ from django.core.management.commands.makemessages import (
 )
 
 
-class Command(MakeMessagesCommand):
+# S8443 false positive: Django's makemessages Command is a BaseCommand
+class Command(MakeMessagesCommand):  # NOSONAR
     # CODENERIX marks strings with gettext_lazy imported as "__", which is not
     # one of xgettext's or Django's keywords: without this those strings are
     # never extracted and end up obsolete in the catalogs. A name of its own, so

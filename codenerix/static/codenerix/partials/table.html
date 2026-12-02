@@ -90,7 +90,7 @@ limitations under the License.
                                             </select>
                                             <input ng-if="filter.kind=='input'" type="text" class="form-control input-sm " ng-model="filter.value" ng-class="{'input-filter':filter.value}">
                                             <button ng-if="filter.kind=='input'" ng-hide="true" type="button" class="form-control btn btn-default btn-sm" ng-click="refresh()"><span class="glyphicon glyphicon-search"></span></button>
-                                            <input ng-if="filter.kind=='daterange'" date-range-picker options="{opens: 'left'}" type="text" class="form-control input-sm date-pickerr" ng-class="{'input-filter':filter.value}" ng-change="refresh()" ng-model="filter.value">
+                                            <input ng-if="filter.kind=='daterange'" date-range-picker options="{opens: 'left'}" type="text" aria-label="{{column.name}}" class="form-control input-sm date-pickerr" ng-class="{'input-filter':filter.value}" ng-change="refresh()" ng-model="filter.value">
 
                                         </div>
                                     </form>

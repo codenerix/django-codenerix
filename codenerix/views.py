@@ -2671,7 +2671,7 @@ class GenList(GenBase, ListView):  # pyright: ignore[reportIncompatibleVariableO
         # Enforced here, not only hidden in the header: the request is user input
         no_ordering = set(getattr(self, "no_ordering", ()))
         order_by_struct = [
-            order for order in order_by_struct if list(order.keys())[0] not in no_ordering
+            order for order in order_by_struct if next(iter(order)) not in no_ordering
         ]
         order_by = []
         position = {}
