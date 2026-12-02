@@ -2786,9 +2786,9 @@ var codenerix_directive_objviewer = [
                                     var t = tables[0], col = t.cols[0];
                                     // The first row may lack the column: read it from
                                     // the first row that owns it, never an inherited member
-                                    var owner = t.rows.filter(function(r) {
+                                    var owner = t.rows.find(function(r) {
                                         return own(r, col);
-                                    })[0];
+                                    });
                                     var first = owner ? owner[col] : undefined;
                                     vm.query.examples.push(t.path + '[*].' + col);
                                     vm.query.examples.push(t.path + '[0:2]');

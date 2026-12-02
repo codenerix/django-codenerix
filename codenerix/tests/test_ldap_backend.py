@@ -211,7 +211,9 @@ def test_successful_login_creates_and_synchronises_the_user(fake: _FakeLdap) -> 
     assert user is not None
     user = User.objects.get(username="ann")
     assert (user.email, user.first_name, user.last_name) == ("ann@example.com", "Ann", "")
-    assert user.is_active and user.is_staff and user.is_superuser
+    assert user.is_active
+    assert user.is_staff
+    assert user.is_superuser
     assert user.check_password("secret")
     assert list(user.groups.values_list("name", flat=True)) == ["Staff"]
     assert fake.searches[0]["search_filter"] == "(sAMAccountName=ann)"

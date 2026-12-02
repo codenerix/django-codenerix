@@ -48,8 +48,9 @@ def test_cleared_when_the_view_raises() -> None:
     def view(request: HttpRequest) -> HttpResponse:
         raise RuntimeError("boom")
 
+    middleware, request = CurrentRequestMiddleware(view), _request()
     with pytest.raises(RuntimeError):
-        CurrentRequestMiddleware(view)(_request())
+        middleware(request)
     assert get_current_request() is None
 
 

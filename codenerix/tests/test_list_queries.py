@@ -268,11 +268,13 @@ def test_one_to_one_and_alias_columns(
     _notes(qdata, 2)
     status, body, few = _call(_note_list(qdata["note"], NOTE_FIELDS))
     assert status == 200
-    assert (status, body) == _branchless(monkeypatch, _note_list(qdata["note"], NOTE_FIELDS))[:2]
+    got = (status, body)
+    assert got == _branchless(monkeypatch, _note_list(qdata["note"], NOTE_FIELDS))[:2]
     qdata["note"].objects.all().delete()
     _notes(qdata, 5)
     status, body, many = _call(_note_list(qdata["note"], NOTE_FIELDS))
-    assert (status, body) == _branchless(monkeypatch, _note_list(qdata["note"], NOTE_FIELDS))[:2]
+    got = (status, body)
+    assert got == _branchless(monkeypatch, _note_list(qdata["note"], NOTE_FIELDS))[:2]
     # Every column walks to-one relations only: no query per row
     assert many == few
 
@@ -299,4 +301,5 @@ def test_hooks_that_narrow_the_queryset(
     view = _note_list(note, ["text", "label", "author__name", "author__city__name"], **attrs)
     status, body, _ = _call(view)
     assert status == 200
-    assert (status, body) == _branchless(monkeypatch, view)[:2]
+    got = (status, body)
+    assert got == _branchless(monkeypatch, view)[:2]
