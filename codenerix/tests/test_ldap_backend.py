@@ -5,6 +5,7 @@ module itself, which the backend reads at call time whether it imported ldap3
 at module level (6.4.0) or lazily, so the same tests pin both.
 """
 
+import importlib.metadata
 import os
 import subprocess
 import sys
@@ -16,6 +17,7 @@ import pytest
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import ImproperlyConfigured
 from django.test import override_settings
+from packaging.requirements import Requirement
 
 from codenerix.authbackend import ActiveDirectoryGroupMembershipSSLBackend
 
@@ -238,3 +240,14 @@ def test_refused_link_and_user_lock(
         assert backend.ldap_link("ann", "secret") is answer
         assert backend.authenticate(None, username="ann", password="secret") is None
     assert User.objects.get(username="ann").is_active is active
+
+
+def test_ldap3_only_in_the_extra() -> None:
+    # 6.5.0: ldap3 left the core dependencies; only django-codenerix[ldap] brings it
+    requires = [Requirement(r) for r in importlib.metadata.requires("django-codenerix") or []]
+    ldap3 = [r for r in requires if r.name == "ldap3"]
+    assert ldap3
+    for req in ldap3:
+        assert req.marker is not None, str(req)
+        assert not req.marker.evaluate({"extra": ""}), str(req)
+        assert req.marker.evaluate({"extra": "ldap"}), str(req)

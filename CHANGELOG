@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `manage.py locales` extracts strings marked with `__()` in the project too, so a project's catalogs may gain entries.
 - The date range picker in `list.html` and `table.html` opens to the left (`opens: 'left'`): the picker no longer swaps its calendars in the DOM, so on narrow screens the start month is shown above the end month. On wide screens the popup aligns to the right edge of the input instead of the left one.
 
+### Removed
+- ldap3 is no longer a core dependency, as announced in 6.4.1: projects that use `ActiveDirectoryGroupMembershipSSLBackend` must depend on `django-codenerix[ldap]`; without it the first LDAP login raises `ImproperlyConfigured` naming the extra.
+
 ## [6.4.1] - 2026-12-01
 ### Fixed
 - `obj_to_html()` no longer raises `UnicodeEncodeError` when the data holds a lone surrogate (for example from `json.loads('"\ud800"')`): the viewer payload is encoded as ASCII. 6.4.0 raised where 6.3.6 returned the HTML.
