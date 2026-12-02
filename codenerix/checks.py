@@ -32,6 +32,9 @@ from codenerix.debug import debug_access_checks
 E_HAYSTACK_MISSING = "codenerix.E006"  # routed view with haystack = True, extra not installed
 E_HAYSTACK_CONTRIB = "codenerix.E007"  # HAYSTACK_CONNECTIONS engine under the removed contrib
 E_OTP_WINDOW = "codenerix.E008"  # OTP_VALID_WINDOW that is not a non-negative integer
+E_LDAP_MISSING = "codenerix.E009"  # AD backend configured, ldap3 not installed
+
+LDAP_BACKEND = "codenerix.authbackend.ActiveDirectoryGroupMembershipSSLBackend"
 
 REMOVED_CONTRIB = "codenerix.contrib."
 
@@ -162,5 +165,34 @@ def check_otp_valid_window(
             "accepted on each side of the current one). OTPAuth falls back to 0, the current "
             "step only.",
             id=E_OTP_WINDOW,
+        ),
+    ]
+
+
+def _ldap3_installed() -> bool:
+    # find_spec, not an import: ldap3 stays unloaded until the backend runs
+    return find_spec("ldap3") is not None
+
+
+def check_ldap_backend(
+    app_configs: Sequence[AppConfig] | None,
+    **kwargs: Any,
+) -> list[CheckMessage]:
+    """Report the AD backend in AUTHENTICATION_BACKENDS without ldap3 (E009):
+    ldap3 is only in the "ldap" extra since 6.5.0, and the backend's
+    ImproperlyConfigured would fail every login, not only LDAP ones, because
+    Django skips a backend only on PermissionDenied. The exact path only: a
+    subclass listed under its own path is not imported here.
+    """
+    if LDAP_BACKEND not in getattr(settings, "AUTHENTICATION_BACKENDS", ()):
+        return []
+    if _ldap3_installed():
+        return []
+    return [
+        Error(
+            f"AUTHENTICATION_BACKENDS lists {LDAP_BACKEND} but ldap3 is not installed: every "
+            "login would fail with ImproperlyConfigured.",
+            hint="Install django-codenerix[ldap].",
+            id=E_LDAP_MISSING,
         ),
     ]

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `GenList.no_ordering`: list of columns (field name or alias, as in `fields`) the user cannot sort by. Their header in `table.html` is plain text instead of a link, and the list ignores them in the requested ordering, so they cannot be forced by hand either. `default_ordering` may still use them. Each column in the JSON header carries `sortable`; a project `table.html` that does not read it keeps every column clickable, and the list still ignores those columns. Columns without a field (`(None, label)`) are also reported `sortable: false` and shown as plain text; their link did nothing before.
 - `manage.py locales --ignore PATTERN` (repeatable): extra patterns for `cdnx_makemessages`, besides `env`, so a project can leave out the libraries it links in, e.g. `--ignore codenerix --ignore 'codenerix_*'`; those build their own catalogs (`make locales` in each repository).
+- System check `codenerix.E009` (Error): `AUTHENTICATION_BACKENDS` lists `codenerix.authbackend.ActiveDirectoryGroupMembershipSSLBackend` and ldap3 is not installed. It runs on `manage.py check`, `runserver` and the other management commands, not under a WSGI server; subclasses of the backend listed under their own path are not detected.
 - `DateRangeFilterInterval.factory(field_ini, field_end, label)`: daterange filter over two fields that keeps the rows whose interval lies inside the picked range. `daterange_filter()` takes the end field as an optional third argument, and accepts `datetime` values as well as ISO strings.
 
 ### Fixed
@@ -23,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The date range picker in `list.html` and `table.html` opens to the left (`opens: 'left'`): the picker no longer swaps its calendars in the DOM, so on narrow screens the start month is shown above the end month. On wide screens the popup aligns to the right edge of the input instead of the left one.
 
 ### Removed
-- ldap3 is no longer a core dependency, as announced in 6.4.1: projects that use `ActiveDirectoryGroupMembershipSSLBackend` must depend on `django-codenerix[ldap]`; without it the first LDAP login raises `ImproperlyConfigured` naming the extra.
+- ldap3 is no longer a core dependency, as announced in 6.4.1. Upgrade note: projects that list `ActiveDirectoryGroupMembershipSSLBackend` in `AUTHENTICATION_BACKENDS` must install `django-codenerix[ldap]`. Without it every login fails with `ImproperlyConfigured`, also for users of the other backends, because Django does not skip a backend that raises it; `codenerix.E009` reports it at start-up.
 
 ## [6.4.1] - 2026-12-01
 ### Fixed
