@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
-- `GenList.no_ordering`: list of columns (field name or alias, as in `fields`) the user cannot sort by. Their header in `table.html` is plain text instead of a link, and the list ignores them in the requested ordering, so they cannot be forced by hand either. `default_ordering` may still use them. Each column in the JSON header carries `sortable`; a project `table.html` that does not read it keeps every column clickable, and the list still ignores those columns.
+- `GenList.no_ordering`: list of columns (field name or alias, as in `fields`) the user cannot sort by. Their header in `table.html` is plain text instead of a link, and the list ignores them in the requested ordering, so they cannot be forced by hand either. `default_ordering` may still use them. Each column in the JSON header carries `sortable`; a project `table.html` that does not read it keeps every column clickable, and the list still ignores those columns. Columns without a field (`(None, label)`) are also reported `sortable: false` and shown as plain text; their link did nothing before.
 - `manage.py locales --ignore PATTERN` (repeatable): extra patterns for `cdnx_makemessages`, besides `env`, so a project can leave out the libraries it links in, e.g. `--ignore codenerix --ignore 'codenerix_*'`; those build their own catalogs (`make locales` in each repository).
 - `DateRangeFilterInterval.factory(field_ini, field_end, label)`: daterange filter over two fields that keeps the rows whose interval lies inside the picked range. `daterange_filter()` takes the end field as an optional third argument, and accepts `datetime` values as well as ISO strings.
 

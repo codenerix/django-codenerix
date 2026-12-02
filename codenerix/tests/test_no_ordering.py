@@ -31,6 +31,12 @@ class LogList(GenList):
         ]
 
 
+class LogListSelector(LogList):
+    def __fields__(self, info: Any) -> list[tuple[str | None, str]]:
+        # (None, label): a column without a field, its header id is null
+        return [("object_repr", "Object"), (None, "Selector")]
+
+
 class LogListDefault(LogList):
     default_ordering = "user__username"
 
@@ -77,6 +83,17 @@ def test_header_marks_sortable_columns() -> None:
         "user__username": False,
         "who": False,
     }
+
+
+@pytest.mark.django_db
+def test_column_without_field_is_not_sortable() -> None:
+    # table.html's switch_order ignores a null id, so its link never sorted anything
+    _entries()
+    columns = _get(LogListSelector, {})["table"]["head"]["columns"]
+    assert [(c["id"], c["sortable"]) for c in columns] == [
+        ("object_repr", True),
+        (None, False),
+    ]
 
 
 @pytest.mark.django_db
