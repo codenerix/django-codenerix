@@ -20,6 +20,7 @@
 import glob
 import os
 import subprocess
+import sys
 
 from codenerix_lib.debugger import Debugger
 from django.apps import apps
@@ -273,6 +274,9 @@ class Command(BaseCommand, Debugger):
                 result = subprocess.run(
                     (["sudo"] if sudo else [])
                     + [
+                        # The running interpreter, not manage.py's shebang: without
+                        # the virtualenv active the shebang finds the system Python
+                        sys.executable,
                         f"{basedir}/manage.py",
                         "cdnx_makemessages",
                         "-v0",
@@ -293,6 +297,9 @@ class Command(BaseCommand, Debugger):
                 result = subprocess.run(
                     (["sudo"] if sudo else [])
                     + [
+                        # The running interpreter, not manage.py's shebang: without
+                        # the virtualenv active the shebang finds the system Python
+                        sys.executable,
                         f"{basedir}/manage.py",
                         "cdnx_makemessages",
                         "-v0",

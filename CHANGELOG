@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Strings marked with `__()` (`gettext_lazy` as CODENERIX imports it) were never extracted by `makemessages`, so they went obsolete in the catalogs and were translated only by a stale `.mo` (36 strings, among them "Clean filters", "Download" and "Filters", plus the object viewer's, which had been added by hand). CODENERIX now ships `manage.py cdnx_makemessages`: Django's `makemessages` plus `--keyword=__`. `manage.py locales` and the library's `make locales` use it; Django's `makemessages` is unchanged in every project.
 - `monthname(10)` returned "Octuber"; the "file too big" download error was built with an f-string inside `__()` and was never translated.
 - The catalogs are rebuilt from the package itself (`make locales`), not from a project it is linked into. They no longer carry django-codenerix-geodata's strings, which that package now ships in its own catalog: update both together.
+- `manage.py locales` runs its subcommands with the Python that runs it, so it works without the virtualenv active.
 - Daterange filters with `USE_TZ = False`: the picker sends UTC instants, and they reached the query aware, so SQLite and MySQL refused it and a `DateField` compared against the UTC date (one day early in timezones east of UTC). The bounds are now converted to `TIME_ZONE` and made naive (`dt_to_tz()`). With `USE_TZ = True` nothing changes. Lists that compensated for the old offset by hand will now be off by it.
 
 ### Changed

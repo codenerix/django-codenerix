@@ -1,6 +1,7 @@
-"""manage.py locales: --ignore patterns reach both cdnx_makemessages runs."""
+"""manage.py locales: how it runs cdnx_makemessages, and its --ignore patterns."""
 
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -44,3 +45,12 @@ def test_extra_ignores_passed_to_both_domains(
     assert len(runs) == 2
     assert all(_ignored(cmd) == ["env", "codenerix", "codenerix_*"] for cmd in runs)
     assert all("--symlinks" in cmd for cmd in runs)
+
+
+def test_runs_cdnx_makemessages_with_running_interpreter(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runs = _run(tmp_path, monkeypatch)
+    assert len(runs) == 2
+    for cmd in runs:
+        assert cmd[:3] == [sys.executable, f"{tmp_path}/manage.py", "cdnx_makemessages"]
