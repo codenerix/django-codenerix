@@ -27,7 +27,23 @@ repos:
       - id: detect-private-key
 
   # ==========================================================================
-  # Ruff — replaces black, isort, flake8, pyupgrade, add-trailing-comma
+  # Secrets - gitleaks over the staged diff, built from source by pre-commit
+  # ==========================================================================
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        # Upstream's command with git color off: color=always blinds gitleaks
+        entry: env GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=color.ui GIT_CONFIG_VALUE_0=never GIT_CONFIG_KEY_1=color.diff GIT_CONFIG_VALUE_1=never gitleaks git --pre-commit --redact --staged --verbose
+        # Inline gitleaks:allow comments do not count here or in CI: every
+        # exception goes through .gitleaksignore or .gitleaks.toml
+        args: [--ignore-gitleaks-allow]
+        # gitleaks reads the whole staged diff; run it even when every staged
+        # file matches the top-level exclude
+        always_run: true
+
+  # ==========================================================================
+  # Ruff - replaces black, isort, flake8, pyupgrade, add-trailing-comma
   # ==========================================================================
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.14.5
@@ -39,7 +55,7 @@ repos:
         name: ruff (format)
 
   # ==========================================================================
-  # uv — keep the lockfile in sync
+  # uv - keep the lockfile in sync
   # NOTE: rev must track the uv you actually run locally; the uv.lock has a
   # format/revision field, and an older hook would rewrite it in a stale
   # format on every run (lock churn / failures).

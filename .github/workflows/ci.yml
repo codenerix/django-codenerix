@@ -77,3 +77,43 @@ jobs:
         # Necesita DJANGO_SETTINGS_MODULE; lo fijamos en
         # [tool.pytest.ini_options] del pyproject (igual que en channels).
         run: uv run --no-sync --no-build pytest
+
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # Same release as the pre-commit hook's rev; both move together
+      GITLEAKS_VERSION: "8.30.1"
+      # sha256 of gitleaks_8.30.1_linux_x64.tar.gz and of the release's
+      # checksums file, read from the release on 2026-12-04
+      GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+      GITLEAKS_CHECKSUMS_SHA256: "061476c21adaf5441516f96f185c1a4706a83cd6329b9b38762271b3d4a52fae"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The scanned range needs both ends of the push or pull request
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          checksums="gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          cd "$RUNNER_TEMP/gitleaks"
+          curl -fsSL --retry 3 -o "$tarball" "$base/$tarball"
+          curl -fsSL --retry 3 -o "$checksums" "$base/$checksums"
+          printf '%s  %s\n' "$GITLEAKS_SHA256" "$tarball" "$GITLEAKS_CHECKSUMS_SHA256" "$checksums" | sha256sum -c -
+          # The release's own line for the tarball must agree as well
+          awk -v f="$tarball" '$2 == f' "$checksums" | sha256sum -c -
+          tar -xzf "$tarball" gitleaks
+          test "$(./gitleaks version)" = "$GITLEAKS_VERSION"
+          echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"
+      - name: Scan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/gitleaks-scan.sh

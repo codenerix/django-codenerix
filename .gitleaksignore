@@ -1,0 +1,8 @@
+# gitleaks exceptions for published commits only, as commit:file:rule:line,
+# each with its reason on the line above. A new false positive goes in
+# .gitleaks.toml as an [[allowlists]] entry instead (see RELEASING.md).
+
+# Example project database password; no database uses it (checked 2026-12-09)
+1c393999ac9f3f5429c1ebfde953f48e16722f2e:example/agenda/config.py:generic-api-key:40
+# reCAPTCHA secret of a site that no longer exists (checked 2026-12-09)
+1c393999ac9f3f5429c1ebfde953f48e16722f2e:example/agenda/settings.py:generic-api-key:42

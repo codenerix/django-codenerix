@@ -18,9 +18,9 @@ This document describes how to cut and publish a new release of
 The release workflow enforces two guards and refuses to publish if either
 fails:
 
-1. **Tag matches `__version__`** — the tag (`vX.Y.Z`) must match the
+1. **Tag matches `__version__`:** the tag (`vX.Y.Z`) must match the
    version string in `codenerix/__init__.py`.
-2. **Static assets are bundled** — the wheel must contain JS/CSS/HTML
+2. **Static assets are bundled:** the wheel must contain JS/CSS/HTML
    assets. This catches build regressions (e.g. the historical
    `_codenerix` symlink that produced an empty wheel).
 
@@ -68,11 +68,11 @@ Example: releasing `5.0.81`.
    ```
 
 5. **Create the GitHub Release.** This is the step that actually triggers
-   the pipeline — pushing the tag alone does **not** publish. The release
+   the pipeline: pushing the tag alone does **not** publish. The release
    workflow listens for the *release published* event, so the tag just
    sits there until a Release is published from it.
 
-   **Option A — CLI (recommended).** With the [GitHub CLI](https://cli.github.com/):
+   **Option A, CLI (recommended).** With the [GitHub CLI](https://cli.github.com/):
 
    ```bash
    gh release create v5.0.81 --title "5.0.81" --generate-notes
@@ -83,7 +83,7 @@ Example: releasing `5.0.81`.
    - It publishes immediately (no `--draft`), which fires the workflow. If
      you pass `--draft`, nothing runs until you publish the draft later.
 
-   **Option B — Web UI.** On GitHub, go to *Releases → Draft a new
+   **Option B, Web UI.** On GitHub, go to *Releases → Draft a new
    release*, pick the `v5.0.81` tag, write the notes, and click *Publish
    release*.
 
@@ -101,9 +101,9 @@ Example: releasing `5.0.81`.
 
 Semantic-ish `MAJOR.MINOR.PATCH`:
 
-- **PATCH** (`5.0.80` → `5.0.81`) — bug fixes, no API changes.
-- **MINOR** (`5.0.x` → `5.1.0`) — new backwards-compatible features.
-- **MAJOR** (`5.x` → `6.0.0`) — backwards-incompatible changes.
+- **PATCH** (`5.0.80` → `5.0.81`): bug fixes, no API changes.
+- **MINOR** (`5.0.x` → `5.1.0`): new backwards-compatible features.
+- **MAJOR** (`5.x` → `6.0.0`): backwards-incompatible changes.
 
 The Git tag is always `v` + the version (e.g. `v5.0.81`).
 
@@ -125,6 +125,46 @@ unzip -l dist/*.whl | grep -cE '\.(js|css|html)$'
 
 The second command is a coherence check that assets are bundled; it should
 print a number greater than 0.
+
+## Secret scanning
+
+Every commit is checked for secrets with
+[gitleaks](https://github.com/gitleaks/gitleaks), default rules only
+(`.gitleaks.toml`):
+
+- **Before the commit:** the `gitleaks` pre-commit hook scans the staged
+  changes. pre-commit builds it from source on its first run, so that run
+  needs Go (a system `go`, or one pre-commit downloads) and network access.
+- **In CI:** the `Secrets (gitleaks)` job runs `scripts/gitleaks-scan.sh`
+  over the commits of a pull request, and over the full history on every
+  push, with the official gitleaks binary checked against the sha256
+  written in `ci.yml`. The same script runs by hand over the full history:
+  `GITLEAKS=/path/to/gitleaks scripts/gitleaks-scan.sh`.
+
+Inline `gitleaks:allow` comments are ignored. A real secret is removed from
+the change and rotated at its source. Only for a false positive, commit with
+`SKIP=gitleaks git commit` and add, in the same change, one `[[allowlists]]`
+entry to `.gitleaks.toml`: the reason in `description`, `condition = "AND"`,
+the rule in `targetRules`, the exact file as `^path$` in `paths` and a
+pattern of the matched text in `regexes`. Published commits are excepted by
+fingerprint in `.gitleaksignore`, with the reason in a comment above. The
+CI job refuses any wider exception, and any exception for a rule its canary
+has no fake for.
+
+The scan also reads merge commits, so a merge shows again, under its own
+commit, what its branch added. An excepted finding that reaches the branch
+through a merge therefore needs a second fingerprint, for the merge commit.
+
+A push scans every branch and tag the runner fetches, so a finding on any of
+them fails every push to master, and a release waits: the finding stays
+until that branch or tag is deleted or the finding is excepted. Rotate the
+secret at its source first.
+
+A `.p12` or `.pfx` file (rule `pkcs12-file`, reported at line 0) is
+refused and cannot be excepted: it must stay out of the repository.
+
+The hook's `rev` and `GITLEAKS_VERSION` and the two sha256 values in
+`ci.yml` name the same gitleaks release and change together.
 
 ## Troubleshooting
 

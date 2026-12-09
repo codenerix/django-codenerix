@@ -1,0 +1,7 @@
+# gitleaks: the default rules of the pinned release, none disabled or changed.
+# Exceptions, each with its reason: .gitleaksignore for published commits,
+# [[allowlists]] below (rule, exact file and pattern) for new ones.
+title = "django-codenerix"
+
+[extend]
+useDefault = true

@@ -18,6 +18,8 @@ var/
 .installed.cfg
 *.egg
 *.sh
+# Tracked on purpose: the secret scan CI runs
+!scripts/gitleaks-scan.sh
 
 # PyInstaller
 #  Usually these files are written by a python script from a template
