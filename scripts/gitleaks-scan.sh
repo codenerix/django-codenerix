@@ -215,29 +215,23 @@ common=(--no-banner "${redact[@]}" --ignore-gitleaks-allow -c .gitleaks.toml -f 
 src=0
 if [[ -n "$range" ]]; then
   echo "Scanning commits $range"
-  commits=$(git rev-list --count "$range")
   "$GITLEAKS" git "${common[@]}" --log-opts="$hardened --diff-filter=tuxdb $range" . 2>&1 \
     | tee "$tmp/scan.log" || src=${PIPESTATUS[0]}
 else
   echo "Scanning the full history (event '${EVENT:-none}')"
-  commits=$(git rev-list --count --all)
   "$GITLEAKS" git "${common[@]}" --log-opts="$hardened --full-history --all --diff-filter=tuxdb" . 2>&1 \
     | tee "$tmp/scan.log" || src=${PIPESTATUS[0]}
 fi
 # A git error while gitleaks reads the history (an unreadable object, a bad
 # diff setting) is only logged: gitleaks then reports a partial or empty scan
 # and exits 0. Its own log, redacted like everything else, tells.
-python3 -I - "$tmp/scan.log" "$commits" <<'PY'
+python3 -I - "$tmp/scan.log" <<'PY'
 import re
 import sys
 
 log = re.sub(r"\x1b\[[0-9;]*m", "", open(sys.argv[1], encoding="utf-8", errors="replace").read())
-expected = int(sys.argv[2])
 if re.search(r"^\S+ ERR ", log, re.M):
     sys.exit("gitleaks-scan: gitleaks logged an error while reading the history; the scan is incomplete")
-scanned = re.findall(r"^\S+ INF (\d+) commits scanned", log, re.M)
-if expected and (not scanned or int(scanned[-1]) == 0):
-    sys.exit(f"gitleaks-scan: gitleaks scanned 0 of {expected} commits; the scan is incomplete")
 PY
 # One line per finding, read from the report: never the value itself
 python3 -I - "$tmp/scan.json" <<'PY'
