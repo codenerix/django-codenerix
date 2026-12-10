@@ -224,15 +224,21 @@ if ! gitout=$(git log --max-count=1 --format=%H $hardened --full-history --all -
 fi
 redact=(--redact)
 common=(--no-banner "${redact[@]}" --ignore-gitleaks-allow -c .gitleaks.toml -f json -r "$tmp/scan.json")
-src=0
+rcs=(0 0)
 if [[ -n "$range" ]]; then
   echo "Scanning commits $range"
   "$GITLEAKS" git "${common[@]}" --log-opts="$hardened --diff-filter=tuxdb $range" . 2>&1 \
-    | tee "$tmp/scan.log" || src=${PIPESTATUS[0]}
+    | tee "$tmp/scan.log" || rcs=("${PIPESTATUS[@]}")
 else
   echo "Scanning the full history (event '${EVENT:-none}')"
   "$GITLEAKS" git "${common[@]}" --log-opts="$hardened --full-history --all --diff-filter=tuxdb" . 2>&1 \
-    | tee "$tmp/scan.log" || src=${PIPESTATUS[0]}
+    | tee "$tmp/scan.log" || rcs=("${PIPESTATUS[@]}")
+fi
+src=${rcs[0]}
+# The ERR check below reads this log: a log that could not be written proves nothing
+if [[ "${rcs[1]}" != 0 ]]; then
+  echo "gitleaks-scan: could not write the scan log; the scan is incomplete" >&2
+  exit 1
 fi
 # A git error while gitleaks reads the history (an unreadable object, a bad
 # diff setting) is only logged: gitleaks then reports a partial or empty scan
