@@ -201,7 +201,10 @@ PY
 python3 -I "$tmp/canary.py" "$tmp"
 
 zero=0000000000000000000000000000000000000000
-have_commit() { [[ -n "$1" && "$1" != "$zero" ]] && git cat-file -e "$1^{commit}" 2>/dev/null; }
+have_commit() {
+  local c=$1
+  [[ -n "$c" && "$c" != "$zero" ]] && git cat-file -e "$c^{commit}" 2>/dev/null
+}
 
 # Only a pull request scans a range. A push scans the full history: a run
 # cancelled by a newer push would otherwise leave its commits unscanned.

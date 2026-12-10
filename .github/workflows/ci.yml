@@ -103,8 +103,8 @@ jobs:
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
           mkdir -p "$RUNNER_TEMP/gitleaks"
           cd "$RUNNER_TEMP/gitleaks"
-          curl -fsSL --retry 3 -o "$tarball" "$base/$tarball"
-          curl -fsSL --retry 3 -o "$checksums" "$base/$checksums"
+          curl --proto "=https" --tlsv1.2 -fsSL --retry 3 -o "$tarball" "$base/$tarball"
+          curl --proto "=https" --tlsv1.2 -fsSL --retry 3 -o "$checksums" "$base/$checksums"
           printf '%s  %s\n' "$GITLEAKS_SHA256" "$tarball" "$GITLEAKS_CHECKSUMS_SHA256" "$checksums" | sha256sum -c -
           # The release's own line for the tarball must agree as well
           awk -v f="$tarball" '$2 == f' "$checksums" | sha256sum -c -
