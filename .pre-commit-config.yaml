@@ -43,6 +43,17 @@ repos:
         always_run: true
 
   # ==========================================================================
+  # Keystores - gitleaks cannot read a binary .p12 or .pfx, so refuse them by name
+  # ==========================================================================
+  - repo: local
+    hooks:
+      - id: no-keystore
+        name: Refuse PKCS12 keystores (.p12, .pfx)
+        language: fail
+        entry: "A .p12 or .pfx keystore must stay out of the repository (see RELEASING.md, Secret scanning):"
+        files: '(?i)\.(p12|pfx)$'
+
+  # ==========================================================================
   # Ruff - replaces black, isort, flake8, pyupgrade, add-trailing-comma
   # ==========================================================================
   - repo: https://github.com/astral-sh/ruff-pre-commit

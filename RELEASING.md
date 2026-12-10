@@ -160,8 +160,14 @@ them fails every push to master, and a release waits: the finding stays
 until that branch or tag is deleted or the finding is excepted. Rotate the
 secret at its source first.
 
-A `.p12` or `.pfx` file (rule `pkcs12-file`, reported at line 0) is
-refused and cannot be excepted: it must stay out of the repository.
+gitleaks does not read binary files, so a secret inside a binary file is
+not seen by the hook or by the CI job. PKCS12 keystores are refused by
+name instead, `.p12` and `.pfx` in any case: the `no-keystore` pre-commit
+hook refuses them when staged, except under a path the top-level `exclude`
+of `.pre-commit-config.yaml` skips, and the CI job fails on such a name in
+the commits of a pull request or, on a push, anywhere in the history.
+Neither check can be excepted. `SKIP=no-keystore` skips only the local
+hook; the CI job still fails. A keystore must stay out of the repository.
 
 The hook's `rev` and `GITLEAKS_VERSION` and the two sha256 values in
 `ci.yml` name the same gitleaks release and change together.

@@ -2,7 +2,8 @@
 # Secret scan, run by CI and by hand from any directory of the repository:
 #   1. checks that every exception to the default gitleaks rules is narrow;
 #   2. scans with gitleaks the commits of a pull request, or the full history
-#      on a push, by hand, or when the pull request range cannot be resolved;
+#      on a push, by hand, or when the pull request range cannot be resolved,
+#      and fails on any .p12 or .pfx file name in those commits;
 #   3. plants generated fake secrets in a scratch copy of the tree layout and
 #      requires gitleaks to find every one, so a widened exception fails;
 #   4. fails if any finding in either report is not redacted.
@@ -257,6 +258,30 @@ for f in findings:
     # The name is JSON-escaped: a newline in it cannot start a new log line
     print(f"finding: {f['RuleID']} {json.dumps(f['File'])}:{f['StartLine']} {f['Commit'][:8]}")
 PY
+# gitleaks cannot read a binary file, and a real PKCS12 keystore is binary, so
+# its pkcs12-file rule never fires on one: the names git reports are checked
+# shellcheck disable=SC2086
+if [[ -n "$range" ]]; then
+  git log -z --format= --name-only $hardened --diff-filter=tuxdb "$range" > "$tmp/names" \
+    || { echo "gitleaks-scan: git could not list the file names of $range" >&2; exit 1; }
+else
+  git log -z --format= --name-only $hardened --full-history --all --diff-filter=tuxdb > "$tmp/names" \
+    || { echo "gitleaks-scan: git could not list the file names of the history" >&2; exit 1; }
+fi
+keystores=0
+python3 -I - "$tmp/names" <<'PY' || keystores=1
+import json
+import re
+import sys
+
+names = open(sys.argv[1], "rb").read().decode("utf-8", "surrogateescape").split("\0")
+# git starts each commit's list with a newline; the test only reads the end
+found = sorted({n.removeprefix("\n") for n in names if re.search(r"(?i)\.p(12|fx)$", n)})
+for name in found:
+    print(f"finding: pkcs12-file {json.dumps(name)} (by name: gitleaks cannot read a binary keystore)")
+sys.exit(1 if found else 0)
+PY
+[[ $keystores -eq 0 ]] || echo "gitleaks-scan: a .p12 or .pfx file is in the scanned commits; it must stay out of the repository" >&2
 
 repo=$PWD
 rc=0
@@ -295,4 +320,6 @@ for report in sys.argv[1:]:
         print(f"gitleaks-scan: unredacted finding in {report.rsplit('/', 1)[-1]}; is --redact missing?", file=sys.stderr)
         sys.exit(1)
 PY
+# A keystore fails the run only now, so every finding line above is printed first
+[[ $keystores -eq 0 ]] || exit 1
 exit "$src"
