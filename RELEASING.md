@@ -169,8 +169,8 @@ the commits of a pull request or, on a push, anywhere in the history.
 Neither check can be excepted. `SKIP=no-keystore` skips only the local
 hook; the CI job still fails. A keystore must stay out of the repository.
 
-A keystore in a branch or tag fails every push until that ref is deleted
-or its history is rewritten; rotate its password and key first.
+A keystore in a branch or tag fails every push to master until that ref is
+deleted or its history is rewritten; rotate its password and key first.
 
 The hook's `rev` and `GITLEAKS_VERSION` and the two sha256 values in
 `ci.yml` name the same gitleaks release and change together.
