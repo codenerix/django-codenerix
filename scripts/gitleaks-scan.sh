@@ -282,8 +282,7 @@ import re
 import sys
 
 names = open(sys.argv[1], "rb").read().decode("utf-8", "surrogateescape").split("\0")
-# git starts each commit's list with a newline; the test only reads the end
-found = sorted({n.removeprefix("\n") for n in names if re.search(r"(?i)\.p(12|fx)$", n)})
+found = sorted({n for n in names if re.search(r"(?i)\.p(12|fx)$", n)})
 for name in found:
     print(f"finding: pkcs12-file {json.dumps(name)} (by name: gitleaks cannot read a binary keystore)")
 sys.exit(1 if found else 0)
