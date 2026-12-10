@@ -131,7 +131,8 @@ def entropy(text: str) -> float:
 
 def fake(rule: str) -> list[str]:
     if rule == "generic-api-key":
-        # gitleaks drops a generic-api-key match under entropy 3.5: redraw below 4.0
+        # gitleaks drops a generic-api-key match under entropy 3.5: redraw below 4.0.
+        # 4.0 needs more than 16 symbols, so the alphabet must stay well above that
         while True:
             key = "".join(secrets.choice(ALPHABET) for _ in range(28))
             key += "".join(secrets.choice("2346789") for _ in range(4))
