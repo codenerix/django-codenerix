@@ -30,6 +30,7 @@ trap 'rm -rf "$tmp"' EXIT
 cat > "$tmp/canary.py" <<'PY'
 import base64
 import json
+import math
 import os
 import re
 import secrets
@@ -37,6 +38,7 @@ import subprocess
 import sys
 import textwrap
 import tomllib
+from collections import Counter
 
 root = sys.argv[1]
 
@@ -121,10 +123,19 @@ if os.path.exists(".gitleaksignore"):
 ALPHABET = "BCFGJKLRSWYZbcfgjklrswyz2346789"
 
 
+def entropy(text: str) -> float:
+    n = len(text)
+    return -sum(c / n * math.log2(c / n) for c in Counter(text).values())
+
+
 def fake(rule: str) -> list[str]:
     if rule == "generic-api-key":
-        key = "".join(secrets.choice(ALPHABET) for _ in range(28))
-        key += "".join(secrets.choice("2346789") for _ in range(4))
+        # gitleaks drops a generic-api-key match under entropy 3.5: redraw below 4.0
+        while True:
+            key = "".join(secrets.choice(ALPHABET) for _ in range(28))
+            key += "".join(secrets.choice("2346789") for _ in range(4))
+            if entropy(key) >= 4.0:
+                break
         return [f'api_key = "{key}"']
     body = base64.b64encode(secrets.token_bytes(192)).decode()
     # Split so that detect-private-key does not flag this script itself
