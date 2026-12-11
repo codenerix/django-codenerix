@@ -9,7 +9,8 @@ on:
 jobs:
   release:
     name: Build & publish to PyPI
-    runs-on: ubuntu-latest
+    # ubuntu-24.04, not ubuntu-latest: the 26.04 image has no gettext candidate in apt
+    runs-on: ubuntu-24.04
 
     # The environment must match the one configured in the PyPI
     # Trusted Publisher (Settings -> Publishing).
