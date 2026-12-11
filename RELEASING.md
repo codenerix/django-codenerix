@@ -172,6 +172,11 @@ hook; the CI job still fails. A keystore must stay out of the repository.
 A keystore in a branch or tag fails every push to master until that ref is
 deleted or its history is rewritten; rotate its password and key first.
 
+A diff driver mapped from an in-tree `.gitattributes` or from
+`.git/info/attributes` to a textconv command in your git config still
+converts the staged diff the hook reads; the CI job, whose runner has no
+such config, is the backstop.
+
 The hook's `rev` and `GITLEAKS_VERSION` and the two sha256 values in
 `ci.yml` name the same gitleaks release and change together.
 

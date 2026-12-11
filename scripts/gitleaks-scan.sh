@@ -214,10 +214,11 @@ if [[ "${EVENT:-}" == pull_request ]] && have_commit "${BASE:-}" && have_commit 
 fi
 
 # git log output must stay plain whatever the local git config says:
-# color.ui=always or log.showSignature=true make gitleaks miss every finding.
+# color.ui=always or log.showSignature=true make gitleaks miss every finding,
+# and a textconv driver makes it read the converted text instead.
 # -m shows each merge's diff against every parent, so a secret written while
 # resolving a merge is scanned too.
-hardened="-m --no-color --no-show-signature --no-ext-diff --default-prefix"
+hardened="-m --no-color --no-show-signature --no-ext-diff --no-textconv --default-prefix"
 # gitleaks scans nothing and exits 0 when git rejects a log option (an older
 # git, say), so git must accept every option before the scan runs
 # shellcheck disable=SC2086

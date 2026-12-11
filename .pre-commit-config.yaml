@@ -33,8 +33,9 @@ repos:
     rev: v8.30.1
     hooks:
       - id: gitleaks
-        # Upstream's command with git color off: color=always blinds gitleaks
-        entry: env GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=color.ui GIT_CONFIG_VALUE_0=never GIT_CONFIG_KEY_1=color.diff GIT_CONFIG_VALUE_1=never gitleaks git --pre-commit --redact --staged --verbose
+        # Upstream's command with git color off: color=always blinds gitleaks.
+        # No global attributes file: a textconv driver mapped there hides the diff
+        entry: env GIT_CONFIG_COUNT=3 GIT_CONFIG_KEY_0=color.ui GIT_CONFIG_VALUE_0=never GIT_CONFIG_KEY_1=color.diff GIT_CONFIG_VALUE_1=never GIT_CONFIG_KEY_2=core.attributesFile GIT_CONFIG_VALUE_2=/dev/null gitleaks git --pre-commit --redact --staged --verbose
         # Inline gitleaks:allow comments do not count here or in CI: every
         # exception goes through .gitleaksignore or .gitleaks.toml
         args: [--ignore-gitleaks-allow]
