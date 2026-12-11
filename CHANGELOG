@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Changed
+- Python 3.11 or newer is required (`requires-python >=3.11`); Python 3.10
+  is no longer supported.
 - Secret scanning: a gitleaks pre-commit hook and a CI job check every
   commit (RELEASING.md, "Secret scanning").
 

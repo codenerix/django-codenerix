@@ -17,7 +17,7 @@ from django.test import override_settings
 
 from codenerix.helpers import DateRangeFilterInterval, daterange_filter, dt_to_tz
 
-UTC = datetime.timezone.utc
+UTC = datetime.UTC
 # 2031-01-01 00:00 - 2031-12-31 23:59:59.999 in Madrid (UTC+1 in winter)
 PICKED = {"startDate": "2030-12-31T23:00:00.000Z", "endDate": "2031-12-31T22:59:59.999Z"}
 NAIVE_START = datetime.datetime(2031, 1, 1, 0, 0)

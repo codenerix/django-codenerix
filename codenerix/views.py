@@ -35,17 +35,10 @@ import os
 import random
 import re
 import string
-import sys
 import time
 from decimal import Decimal
 from io import BytesIO, StringIO
-from typing import TYPE_CHECKING, Any, Literal, cast, overload
-
-if sys.version_info >= (3, 11):
-    from typing import assert_never
-else:
-    from typing_extensions import assert_never
-
+from typing import TYPE_CHECKING, Any, Literal, assert_never, cast, overload
 from zoneinfo import ZoneInfo
 
 import bson
