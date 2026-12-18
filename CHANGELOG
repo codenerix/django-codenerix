@@ -10,12 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is no longer supported.
 - Secret scanning: a gitleaks pre-commit hook and a CI job check every
   commit (RELEASING.md, "Secret scanning").
-- Release process: `make publish` refuses a branch other than `master` or
-  one behind `origin/master`, commits the release only when the version bump
-  is not committed yet, keeps the CHANGELOG headings in the tag message,
-  pushes `master` and the tag atomically, and the wheel must ship exactly the
-  tracked package files. RELEASING.md describes `make publish` and gains a
-  "Recovery" section.
+- Release process (RELEASING.md): `make publish` runs only on an up-to-date
+  `master` with gettext installed, refuses tracked changes besides the version
+  bump, commits the release only when the bump is not committed yet, builds
+  from a copy of the tracked files, checks that the wheel and the sdist ship
+  exactly the tracked files, keeps the CHANGELOG headings in the tag message
+  and pushes `master` and the release tag atomically. A "Recovery" section
+  gives the way back after each step.
 
 ## [6.5.0] - 2026-12-02
 ### Added

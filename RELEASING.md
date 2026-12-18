@@ -20,10 +20,12 @@ fails:
 
 1. **Tag matches `__version__`:** the tag (`vX.Y.Z`) must match the
    version string in `codenerix/__init__.py`.
-2. **The wheel ships exactly the tracked package files:** the file list of
+2. **Wheel and sdist ship exactly the tracked files:** the file list of
    the wheel (without its `.dist-info`) must equal
-   `git ls-files codenerix`, so no module is missing and no cache or
-   stray file slips in (`scripts/check-wheel-files.sh`).
+   `git ls-files codenerix`, and the sdist must hold the tracked files
+   of its `only-include` paths plus `.gitignore`, `PKG-INFO` and
+   `pyproject.toml`, so no module is missing and no cache or stray file
+   slips in (`scripts/check-wheel-files.sh`).
 3. **Static assets are bundled:** the wheel must contain JS/CSS/HTML
    assets. This catches build regressions (e.g. the historical
    `_codenerix` symlink that produced an empty wheel).
@@ -59,14 +61,18 @@ Done once per project; you do **not** repeat this for each release.
 1. `release-guards`: the version is readable, the current branch is
    `master` and contains `origin/master` (fetched first), the tag `vX.Y.Z`
    exists neither locally nor on origin, `CHANGELOG` has an entry for it,
-   and there are no untracked files.
-2. `lint` (ruff, mypy, basedpyright), `test` and `build-check` (local
-   build plus the wheel file-list and static-asset guards).
+   there are no untracked files, and, if the version bump is not committed
+   yet, no tracked file differs from `HEAD` but `CHANGELOG` and
+   `codenerix/__init__.py` (`git commit -am` would commit them all), and
+   gettext (`msgfmt`, `xgettext`) is installed, since the catalog tests skip
+   without it outside CI.
+2. `lint` (ruff, mypy, basedpyright), `test` and `build-check` (a build of
+   a copy of the tracked files, plus the file-list and static-asset guards).
 3. Commits the pending changes as `Release X.Y.Z` (skipped if the bump is
    already committed), creates the annotated tag `vX.Y.Z` with the
    `CHANGELOG` section, headings included, as its message, and pushes
-   `master` and the tag in one atomic push: if origin refuses either, it
-   takes neither.
+   `master` and that tag, no other, in one atomic push: if origin refuses
+   either, it takes neither.
 4. Waits for the CI run on that commit and stops if it is not green.
 5. Creates the GitHub Release from the tag, which triggers
    `release.yml`, and follows that run until it finishes.
@@ -76,14 +82,22 @@ A green Release run means it is live on PyPI:
 
 ## Recovery
 
-What is public after each step decides the way back. PyPI never accepts a
-different file under a name it already holds, not even after the release is
-deleted there.
+What is public after each step decides the way back. A file name PyPI has
+served can never be uploaded again with other content, and not at all after
+the file is deleted there.
 
 - **The push is rejected** (for example `master` moved on origin after the
   guards ran). The push is atomic, so neither `master` nor the tag reached
-  origin and nothing is public: delete the local tag (`git tag -d vX.Y.Z`),
-  pull, and run `make publish` again.
+  origin and nothing is public, but the release commit and the tag exist
+  locally. Delete the local tag, put the release commit on top of origin and
+  publish again (the commit step is skipped):
+
+  ```bash
+  git tag -d vX.Y.Z
+  git pull --rebase origin master
+  make publish
+  ```
+
 - **CI is red after the tag push.** `make publish` stops before the GitHub
   Release exists, so nothing reached PyPI; the version bump commit and the
   tag are on origin. If the run failed for a reason outside the code (a
@@ -117,12 +131,13 @@ deleted there.
 
   If any file of that version is on PyPI, do not re-make it: bump to the
   next patch version and release that.
-- **Partial upload** (the sdist reached PyPI, the wheel did not). PyPI
-  accepts the identical file again, but refuses a file of the same name
-  with different content. Re-running the failed Release job rebuilds both
-  files on a new runner, and the rebuilt archive can differ byte for byte
-  from the one already uploaded, so it may be refused:
-  when in doubt, release the next patch version.
+- **Partial upload** (one of the two files reached PyPI, the other did
+  not). PyPI accepts the identical file again, but refuses a file of the
+  same name with different content. Re-running the failed Release job
+  rebuilds both files on a new runner, and the rebuilt archive can differ
+  byte for byte from the one already uploaded (the build backend is not
+  pinned), so it may be refused: when in doubt, release the next patch
+  version.
 - **A leftover `.tagmsg`.** It is ignored by git, so it does not trip the
   untracked-files guard; `make publish` overwrites it on the next run.
 
@@ -207,10 +222,12 @@ The hook's `rev` and `GITLEAKS_VERSION` and the two sha256 values in
 - **Workflow fails on "Tag must match `__version__`".** You tagged a
   version that does not match `codenerix/__init__.py`. Fix the version
   string (or the tag) so they agree, then re-tag.
-- **Workflow fails on "Verify the wheel file list".** The diff in the log
-  names each file: `-` lines are tracked but missing from the wheel, `+`
-  lines are in the wheel but not tracked. Check
-  `[tool.hatch.build.targets.wheel]` in `pyproject.toml` and `.gitignore`.
+- **Workflow fails on "Verify the wheel and sdist file lists".** The diff in
+  the log names each file: `-` lines are expected but missing from the
+  archive, `+` lines are in the archive but not expected. Check
+  `[tool.hatch.build.targets.wheel]` and `[tool.hatch.build.targets.sdist]`
+  in `pyproject.toml`, `.gitignore`, and the lists at the top of
+  `scripts/check-wheel-files.sh`.
 - **Workflow fails on "Verify static assets are bundled" (count 0).** The
   wheel was built without its static/template files. Make sure the
   `_codenerix` symlink is **not** present in the repo and that the static

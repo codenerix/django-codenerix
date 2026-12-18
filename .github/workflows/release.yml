@@ -40,9 +40,9 @@ jobs:
       - name: Build sdist + wheel
         run: uv build
 
-      # Guard 2: the wheel must ship exactly the tracked files of the package
-      # (no missing data, no stray files). Same script as `make build-check`.
-      - name: Verify the wheel file list
+      # Guard 2: wheel and sdist must ship exactly the tracked files (no
+      # missing data, no stray files). Same script as `make build-check`.
+      - name: Verify the wheel and sdist file lists
         run: bash scripts/check-wheel-files.sh
 
       # Guard 3: abort the release if the wheel ships without static

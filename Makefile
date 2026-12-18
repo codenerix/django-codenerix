@@ -50,6 +50,16 @@ release-guards:
 		echo "ERROR: tag v$(VERSION) already exists on origin (forgot to bump __version__?)"; exit 1; fi
 	@grep -q "^## \[$(VERSION)\]" CHANGELOG || { \
 		echo "ERROR: no CHANGELOG entry for $(VERSION)"; exit 1; }
+	@# The catalog tests skip without gettext outside CI, so a release cut on a
+	@# machine without it would not run them
+	@command -v msgfmt >/dev/null 2>&1 && command -v xgettext >/dev/null 2>&1 || { \
+		echo "ERROR: gettext (msgfmt, xgettext) not found: the catalog tests would be skipped"; exit 1; }
+	@# `git commit -am` below commits every tracked change: with the bump not
+	@# yet committed, only the version and the CHANGELOG may differ from HEAD
+	@other=$$(git diff --name-only HEAD -- . ':!CHANGELOG' ':!codenerix/__init__.py'); \
+	 if [ -n "$$other" ]; then \
+		echo "ERROR: tracked changes besides the version bump -- commit or drop them:"; \
+		echo "$$other" | sed 's/^/  /'; exit 1; fi
 	@# `git commit -am` below only picks up TRACKED files, so an untracked file
 	@# that belongs in the release would be silently left out of it.
 	@untracked=$$(git ls-files --others --exclude-standard); \
@@ -59,11 +69,17 @@ release-guards:
 	@echo "OK: $(VERSION) ready (tag free locally and on origin, changelog present, no untracked files)"
 
 build-check:
-	-# Local build and wheel content verification...
+	-# Local build of the tracked files and archive content verification...
 	@rm -rf dist
-	uv build
-	@# Same guards as release.yml: the wheel ships exactly the tracked package
-	@# files, and among them static assets (the file list alone would pass if
+	@# Built from a copy of the tracked files, uncommitted changes included:
+	@# hatchling drops every .gitignore exclusion when the checkout path itself
+	@# matches a pattern (a `var` component, say), and would then build in the
+	@# ignored files of the package
+	@src=$$(mktemp -d) && trap 'rm -rf "$$src"' EXIT && \
+	 git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$$src" && \
+	 uv build --out-dir "$(CURDIR)/dist" "$$src"
+	@# Same guards as release.yml: wheel and sdist ship exactly the tracked
+	@# files, and the wheel static assets (the file list alone would pass if
 	@# they stopped being tracked)
 	bash scripts/check-wheel-files.sh
 	@n=$$(unzip -Z1 dist/*.whl | grep -cE '\.(js|css|html)$$'); \
@@ -82,8 +98,9 @@ publish: release-guards lint test build-check
 	@# "#", which would strip the CHANGELOG headings from the release notes
 	git tag -a --cleanup=verbatim "v$(VERSION)" -F .tagmsg
 	@rm -f .tagmsg
-	@# --atomic: if origin rejects the master push, the tag is not pushed either
-	git push --atomic origin master --tags
+	@# --atomic: if origin rejects the master push, the tag is not pushed either.
+	@# Only this release's tag: --tags would publish every local tag
+	git push --atomic origin master "v$(VERSION)"
 	-# Wait for CI on the pushed commit BEFORE publishing anything...
 	@# The local gate only covers one Python; CI runs the whole matrix. A red
 	@# CI must stop the release, not be discovered after it is public.
