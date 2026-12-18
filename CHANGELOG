@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and pushes `master` and the release tag atomically. A "Recovery" section
   gives the way back after each step.
 
+### Fixed
+- `obj_to_html()` raised `RecursionError` on deeply nested data (about 900
+  levels in the viewer, 1,500 in the "simple" view). Dicts and lists nested
+  deeper than 100 levels (`OBJ_TO_HTML_MAX_NESTING`) are now shown as
+  `[...]` (`OBJ_TO_HTML_CUT`) in both, and a JSON string too deep for the
+  parser is shown as plain text.
+
 ## [6.5.0] - 2026-12-02
 ### Added
 - `GenList.no_ordering`: list of columns (field name or alias, as in `fields`) the user cannot sort by. Their header in `table.html` is plain text instead of a link, and the list drops any ordering request whose key is one of them (the key as listed, field name or alias). A request can still order by the same field under a key that is not listed, such as the field name of a column listed by its alias. `default_ordering` may still use them. Each column in the JSON header carries `sortable`; a project `table.html` that does not read it keeps every column clickable, and the list still ignores those columns. Columns without a field (`(None, label)`) are also reported `sortable: false` and shown as plain text; their link did nothing before.

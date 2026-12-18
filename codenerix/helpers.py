@@ -900,6 +900,12 @@ OBJ_TO_HTML_VIEWS: tuple[str, ...] = (
     "simple",
 )
 
+# Containers nested deeper than this are shown as OBJ_TO_HTML_CUT instead of
+# being rendered: the renderers recurse once per level, and deep enough data
+# would raise RecursionError
+OBJ_TO_HTML_MAX_NESTING = 100
+OBJ_TO_HTML_CUT = "[...]"
+
 # Scoped styles for the viewer, shipped inside its own output so projects do
 # not need to include a new stylesheet
 _OBJ_VIEWER_CSS = (
@@ -986,6 +992,9 @@ def _obj_detect(obj: Any, depth: int) -> tuple[str, Any]:
     if depth and isinstance(obj, str):
         try:
             return ("JSON", json.loads(obj))
+        except RecursionError:
+            # JSON nested too deep for the parser: shown as the plain string
+            return ("OBJ", obj)
         except json.JSONDecodeError:
             try:
                 return ("XML", minidom.parseString(obj))
@@ -994,11 +1003,14 @@ def _obj_detect(obj: Any, depth: int) -> tuple[str, Any]:
     return ("OBJ", obj)
 
 
-def _xml_to_tree(node: Any) -> dict[str, Any]:
+def _xml_to_tree(node: Any, level: int = 0) -> dict[str, Any] | str:
     """
     Convert an XML element into a dict: attributes as "@name", text as
-    "#text" and repeated sibling tags as a list in document order
+    "#text" and repeated sibling tags as a list in document order; an
+    element nested deeper than OBJ_TO_HTML_MAX_NESTING becomes OBJ_TO_HTML_CUT
     """
+    if level >= OBJ_TO_HTML_MAX_NESTING:
+        return OBJ_TO_HTML_CUT
     tree: dict[str, Any] = {}
     repeated: set[str] = set()
     texts: list[str] = []
@@ -1006,7 +1018,7 @@ def _xml_to_tree(node: Any) -> dict[str, Any]:
         tree[f"@{name}"] = value
     for child in node.childNodes:
         if child.nodeType == child.ELEMENT_NODE:
-            value = _xml_to_tree(child)
+            value = _xml_to_tree(child, level + 1)
             name = child.tagName
             if name not in tree:
                 tree[name] = value
@@ -1027,24 +1039,29 @@ def _obj_to_jsonable(
     obj: Any,
     depth: int,
     detected: tuple[str, Any] | None = None,
+    level: int = 0,
 ) -> Any:
     """
     Turn an object into plain JSON data for the viewer, parsing nested
     JSON/XML strings with the same depth rules as the "simple" view;
-    `detected` is what _obj_detect() already returned for obj
+    `detected` is what _obj_detect() already returned for obj, `level` the
+    nesting of obj in the top object
     """
     kind, pobj = detected if detected is not None else _obj_detect(obj, depth)
     if kind == "XML":
         root = pobj.documentElement
-        return {root.tagName: _xml_to_tree(root)}
+        return {root.tagName: _xml_to_tree(root, level + 1)}
+    if isinstance(pobj, (dict, set, frozenset, list, tuple)) and (level >= OBJ_TO_HTML_MAX_NESTING):
+        return OBJ_TO_HTML_CUT
     subdepth = depth and (depth - 1)
+    sub = level + 1
     if isinstance(pobj, dict):
-        return {str(k): _obj_to_jsonable(v, subdepth) for k, v in pobj.items()}
+        return {str(k): _obj_to_jsonable(v, subdepth, level=sub) for k, v in pobj.items()}
     if isinstance(pobj, (set, frozenset)):
         # Sets have no order, sort them so the output is deterministic
-        return [_obj_to_jsonable(v, subdepth) for v in sorted(pobj, key=str)]
+        return [_obj_to_jsonable(v, subdepth, level=sub) for v in sorted(pobj, key=str)]
     if isinstance(pobj, (list, tuple)):
-        return [_obj_to_jsonable(v, subdepth) for v in pobj]
+        return [_obj_to_jsonable(v, subdepth, level=sub) for v in pobj]
     if pobj is None or isinstance(pobj, (bool, int, str)):
         return pobj
     if isinstance(pobj, float):
@@ -1123,6 +1140,7 @@ def obj_to_html(  # pylint: disable=too-many-arguments
     views: Sequence[str] | None = None,
     _internal: Literal[False] = False,
     _detected: tuple[str, Any] | None = None,
+    _level: int = 0,
 ) -> tuple[str, SafeString]: ...
 
 
@@ -1138,6 +1156,7 @@ def obj_to_html(  # pylint: disable=too-many-arguments
     views: Sequence[str] | None = None,
     _internal: Literal[True],
     _detected: tuple[str, Any] | None = None,
+    _level: int = 0,
 ) -> None: ...
 
 
@@ -1152,6 +1171,7 @@ def obj_to_html(  # pylint: disable=too-many-arguments
     views=None,
     _internal=False,
     _detected=None,
+    _level=0,
 ) -> tuple[str, SafeString] | None:
     """
     Function to convert JSON to HTML
@@ -1159,6 +1179,10 @@ def obj_to_html(  # pylint: disable=too-many-arguments
     `views` lists the views offered by the viewer, in order, the first being
     the one shown on load (default: all of OBJ_TO_HTML_VIEWS). Only
     ("simple",) returns the classic nested-list HTML with no AngularJS.
+
+    Dicts and lists nested deeper than OBJ_TO_HTML_MAX_NESTING levels are shown
+    as OBJ_TO_HTML_CUT, and a JSON string nested too deep to parse is shown as
+    plain text.
     """
 
     # The viewer wraps the whole document, so only a top-level call builds it
@@ -1190,7 +1214,11 @@ def obj_to_html(  # pylint: disable=too-many-arguments
     if tag is None or text is None:
         _, tag, text = doc.tagtext()
 
-    if isinstance(pobj, dict):
+    if isinstance(pobj, (dict, list)) and _level >= OBJ_TO_HTML_MAX_NESTING:
+        # Nested too deep to recurse into: a mark instead of RecursionError
+        text(OBJ_TO_HTML_CUT)
+
+    elif isinstance(pobj, dict):
         # If pobj is a dictionary, iterate through its items
         with tag("ul"):
             for key, value in pobj.items():
@@ -1205,6 +1233,7 @@ def obj_to_html(  # pylint: disable=too-many-arguments
                         text=text,
                         wrap=wrap,
                         _internal=True,
+                        _level=_level + 1,
                     )
 
     elif isinstance(pobj, list):
@@ -1220,6 +1249,7 @@ def obj_to_html(  # pylint: disable=too-many-arguments
                         text=text,
                         wrap=wrap,
                         _internal=True,
+                        _level=_level + 1,
                     )
 
     elif pobj is None:
