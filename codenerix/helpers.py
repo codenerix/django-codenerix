@@ -1056,7 +1056,15 @@ def _obj_to_jsonable(
     subdepth = depth and (depth - 1)
     sub = level + 1
     if isinstance(pobj, dict):
-        return {str(k): _obj_to_jsonable(v, subdepth, level=sub) for k, v in pobj.items()}
+        out: dict[str, Any] = {}
+        for k, v in pobj.items():
+            # JSON keys are strings: a key whose text is taken already (1 next
+            # to "1") is quoted with repr() until it is free, so no entry is lost
+            name = str(k)
+            while name in out:
+                name = repr(name)
+            out[name] = _obj_to_jsonable(v, subdepth, level=sub)
+        return out
     if isinstance(pobj, (set, frozenset)):
         # Sets have no order, sort them so the output is deterministic
         return [_obj_to_jsonable(v, subdepth, level=sub) for v in sorted(pobj, key=str)]

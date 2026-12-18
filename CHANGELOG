@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deeper than 100 levels (`OBJ_TO_HTML_MAX_NESTING`) are now shown as
   `[...]` (`OBJ_TO_HTML_CUT`) in both, and a JSON string too deep for the
   parser is shown as plain text.
+- The object viewer merged dict keys with the same text (`{1: "a", "1": "b"}`
+  showed only `"1": "b"`); a key whose text is already taken is now shown by
+  its `repr()` (`"'1'"`), so every entry is kept. The "simple" view always
+  showed both.
 
 ## [6.5.0] - 2026-12-02
 ### Added
