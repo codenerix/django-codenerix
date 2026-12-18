@@ -15,12 +15,16 @@ This document describes how to cut and publish a new release of
   (OIDC): the workflow proves its identity to PyPI with a short-lived
   token that only exists during the run.
 
-The release workflow enforces two guards and refuses to publish if either
+The release workflow enforces three guards and refuses to publish if any
 fails:
 
 1. **Tag matches `__version__`:** the tag (`vX.Y.Z`) must match the
    version string in `codenerix/__init__.py`.
-2. **Static assets are bundled:** the wheel must contain JS/CSS/HTML
+2. **The wheel ships exactly the tracked package files:** the file list of
+   the wheel (without its `.dist-info`) must equal
+   `git ls-files codenerix`, so no module is missing and no cache or
+   stray file slips in (`scripts/check-wheel-files.sh`).
+3. **Static assets are bundled:** the wheel must contain JS/CSS/HTML
    assets. This catches build regressions (e.g. the historical
    `_codenerix` symlink that produced an empty wheel).
 
@@ -35,96 +39,109 @@ Done once per project; you do **not** repeat this for each release.
    - Repository: `django-codenerix`
    - Workflow: `release.yml`
    - Environment: `pypi`
-
-   For a brand-new project that has never been uploaded, create a
-   *pending publisher* from your PyPI account publishing settings instead.
 2. **GitHub environment.** In GitHub, go to *Settings → Environments* and
    create an environment named `pypi`. Optionally add required reviewers
    there to require manual approval before each publish.
 
 ## Cutting a release
 
-Example: releasing `5.0.81`.
-
-1. **Bump the version.** Edit `codenerix/__init__.py`:
-
-   ```python
-   __version__ = "5.0.81"
-   ```
-
-2. **Update the changelog.** Add an entry for `5.0.81` to `CHANGELOG`.
-
-3. **Commit:**
+1. **Bump the version** in `codenerix/__init__.py`.
+2. **Update the changelog.** Add a `## [X.Y.Z] - YYYY-MM-DD` entry to
+   `CHANGELOG`.
+3. **Publish:**
 
    ```bash
-   git commit -am "Release 5.0.81"
+   make publish
    ```
 
-4. **Tag and push.** The tag must be `v` + the exact version:
+`make publish` runs, in order, stopping at the first failure:
 
-   ```bash
-   git tag v5.0.81
-   git push origin master --tags
-   ```
+1. `release-guards`: the version is readable, the current branch is
+   `master` and contains `origin/master` (fetched first), the tag `vX.Y.Z`
+   exists neither locally nor on origin, `CHANGELOG` has an entry for it,
+   and there are no untracked files.
+2. `lint` (ruff, mypy, basedpyright), `test` and `build-check` (local
+   build plus the wheel file-list and static-asset guards).
+3. Commits the pending changes as `Release X.Y.Z` (skipped if the bump is
+   already committed), creates the annotated tag `vX.Y.Z` with the
+   `CHANGELOG` section, headings included, as its message, and pushes
+   `master` and the tag in one atomic push: if origin refuses either, it
+   takes neither.
+4. Waits for the CI run on that commit and stops if it is not green.
+5. Creates the GitHub Release from the tag, which triggers
+   `release.yml`, and follows that run until it finishes.
 
-5. **Create the GitHub Release.** This is the step that actually triggers
-   the pipeline: pushing the tag alone does **not** publish. The release
-   workflow listens for the *release published* event, so the tag just
-   sits there until a Release is published from it.
+A green Release run means it is live on PyPI:
+<https://pypi.org/project/django-codenerix/>
 
-   **Option A, CLI (recommended).** With the [GitHub CLI](https://cli.github.com/):
+## Recovery
 
-   ```bash
-   gh release create v5.0.81 --title "5.0.81" --generate-notes
-   ```
+What is public after each step decides the way back. PyPI never accepts a
+different file under a name it already holds, not even after the release is
+deleted there.
 
-   - `--generate-notes` auto-builds the notes from commits/PRs since the
-     previous release; use `--notes "..."` (or both) for custom text.
-   - It publishes immediately (no `--draft`), which fires the workflow. If
-     you pass `--draft`, nothing runs until you publish the draft later.
+- **The push is rejected** (for example `master` moved on origin after the
+  guards ran). The push is atomic, so neither `master` nor the tag reached
+  origin and nothing is public: delete the local tag (`git tag -d vX.Y.Z`),
+  pull, and run `make publish` again.
+- **CI is red after the tag push.** `make publish` stops before the GitHub
+  Release exists, so nothing reached PyPI; the version bump commit and the
+  tag are on origin. If the run failed for a reason outside the code (a
+  runner or network error), re-run it (`gh run rerun <run-id> --failed`, or
+  *Re-run failed jobs* on the Actions page) and, once it is green, finish by
+  hand: `gh release create vX.Y.Z --title X.Y.Z --notes-from-tag`, then
+  follow the Release run. If the code must change, delete the tag (see
+  below), fix and commit on `master`, and run `make publish` again: the
+  commit step is skipped because the bump is already committed.
+- **The Release run failed.** Read which step failed. If it failed before
+  "Publish to PyPI" (tag guard, build, wheel guards) or that step
+  uploaded nothing (for example the Trusted Publisher or the `pypi`
+  environment is not set up yet), fix the cause outside the tag (PyPI or
+  GitHub settings) and re-run the failed job on the same run: no new tag
+  or release is needed. If the cause is in the tagged code, delete the
+  release and the tag (below) and cut them again.
+- **Deleting a tag and its GitHub Release.** Only when nothing of that
+  version reached PyPI, that is when this prints `404`:
 
-   **Option B, Web UI.** On GitHub, go to *Releases → Draft a new
-   release*, pick the `v5.0.81` tag, write the notes, and click *Publish
-   release*.
+  ```bash
+  curl -s -o /dev/null -w '%{http_code}\n' https://pypi.org/pypi/django-codenerix/X.Y.Z/json
+  ```
 
-6. **Watch the Actions tab.** The `Release` workflow runs the guards,
-   builds, and publishes. A green check means it is live on PyPI:
-   <https://pypi.org/project/django-codenerix/>
+  Then:
 
-   From the CLI you can follow the run directly:
+  ```bash
+  gh release delete vX.Y.Z --cleanup-tag --yes   # release and remote tag
+  git push origin :refs/tags/vX.Y.Z              # remote tag, if no release existed
+  git tag -d vX.Y.Z                              # local tag
+  ```
 
-   ```bash
-   gh run watch
-   ```
+  If any file of that version is on PyPI, do not re-make it: bump to the
+  next patch version and release that.
+- **Partial upload** (the sdist reached PyPI, the wheel did not). PyPI
+  accepts the identical file again, but refuses a file of the same name
+  with different content. Re-running the failed Release job rebuilds both
+  files on a new runner, and the rebuilt archive can differ byte for byte
+  from the one already uploaded, so it may be refused:
+  when in doubt, release the next patch version.
+- **A leftover `.tagmsg`.** It is ignored by git, so it does not trip the
+  untracked-files guard; `make publish` overwrites it on the next run.
 
 ## Versioning convention
 
-Semantic-ish `MAJOR.MINOR.PATCH`:
+Semantic versioning, `MAJOR.MINOR.PATCH`:
 
-- **PATCH** (`5.0.80` → `5.0.81`): bug fixes, no API changes.
-- **MINOR** (`5.0.x` → `5.1.0`): new backwards-compatible features.
-- **MAJOR** (`5.x` → `6.0.0`): backwards-incompatible changes.
+- **PATCH:** bug fixes, no API changes.
+- **MINOR:** new backwards-compatible features, or behaviour changes that
+  need action from users (documented in `CHANGELOG`).
+- **MAJOR:** backwards-incompatible changes.
 
-The Git tag is always `v` + the version (e.g. `v5.0.81`).
-
-## Testing the pipeline on TestPyPI (optional)
-
-Before a real release you can dry-run against TestPyPI:
-
-1. Register a Trusted Publisher on <https://test.pypi.org> for this repo.
-2. Temporarily add `--publish-url https://test.pypi.org/legacy/` to the
-   `uv publish` step.
-3. Push a test tag and publish a pre-release.
+The Git tag is always `v` + the version (e.g. `v6.5.0`).
 
 ## Building locally (no publish)
 
 ```bash
-uv build
-unzip -l dist/*.whl | grep -cE '\.(js|css|html)$'
+make build-check
 ```
-
-The second command is a coherence check that assets are bundled; it should
-print a number greater than 0.
 
 ## Secret scanning
 
@@ -182,19 +199,22 @@ The hook's `rev` and `GITLEAKS_VERSION` and the two sha256 values in
 
 ## Troubleshooting
 
-- **I pushed the tag but nothing ran / nothing was published.** The tag
-  push does not trigger anything on its own. The workflow runs on the
-  *release published* event, so you must create **and publish** a GitHub
-  Release from the tag (step 5: `gh release create vX.Y.Z --generate-notes`,
-  or the web UI). A *draft* release also does nothing until published.
+- **I pushed the tag but nothing was published.** The tag push does not
+  trigger anything on its own. The workflow runs on the *release
+  published* event, so a GitHub Release must be created **and published**
+  from the tag (`gh release create vX.Y.Z --notes-from-tag`, or the web
+  UI). A *draft* release also does nothing until published.
 - **Workflow fails on "Tag must match `__version__`".** You tagged a
   version that does not match `codenerix/__init__.py`. Fix the version
   string (or the tag) so they agree, then re-tag.
+- **Workflow fails on "Verify the wheel file list".** The diff in the log
+  names each file: `-` lines are tracked but missing from the wheel, `+`
+  lines are in the wheel but not tracked. Check
+  `[tool.hatch.build.targets.wheel]` in `pyproject.toml` and `.gitignore`.
 - **Workflow fails on "Verify static assets are bundled" (count 0).** The
   wheel was built without its static/template files. Make sure the
-  `_codenerix` symlink is **not** present in the repo; with it gone the
-  default build is correct. The `[tool.hatch.build.targets.sdist]
-  only-include` block also keeps the source tarball clean.
+  `_codenerix` symlink is **not** present in the repo and that the static
+  files are tracked.
 - **`uv publish` is rejected by PyPI.** The Trusted Publisher config on
   PyPI does not match this repo/workflow/environment. Re-check owner,
   repository, workflow filename, and environment name.

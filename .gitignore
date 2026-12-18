@@ -18,8 +18,9 @@ var/
 .installed.cfg
 *.egg
 *.sh
-# Tracked on purpose: the secret scan CI runs
+# Tracked on purpose: the scripts CI and make run
 !scripts/gitleaks-scan.sh
+!scripts/check-wheel-files.sh
 
 # PyInstaller
 #  Usually these files are written by a python script from a template
@@ -92,3 +93,6 @@ ENV/
 /django_codenerix*.egg-info
 dist
 .session.vim
+
+# make publish: tag message, left behind if `git tag` fails
+.tagmsg

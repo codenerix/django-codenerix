@@ -40,7 +40,12 @@ jobs:
       - name: Build sdist + wheel
         run: uv build
 
-      # Guard 2: abort the release if the wheel ships without static
+      # Guard 2: the wheel must ship exactly the tracked files of the package
+      # (no missing data, no stray files). Same script as `make build-check`.
+      - name: Verify the wheel file list
+        run: bash scripts/check-wheel-files.sh
+
+      # Guard 3: abort the release if the wheel ships without static
       # assets (the _codenerix symlink bug). Better to fail here than
       # to push a broken package to PyPI.
       - name: Verify static assets are bundled
