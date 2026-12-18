@@ -2662,9 +2662,27 @@ class GenList(GenBase, ListView):  # pyright: ignore[reportIncompatibleVariableO
         except Exception:
             order_by_struct = []
         # Enforced here, not only hidden in the header: the request is user input
-        no_ordering = set(getattr(self, "no_ordering", ()))
+        no_ordering_given = getattr(self, "no_ordering", ())
+        if isinstance(no_ordering_given, str):
+            # set("who") would block the columns "w", "h" and "o"
+            raise ImproperlyConfigured(
+                f"{type(self).__name__}.no_ordering must be a list or tuple of "
+                f"column names, not a str ({no_ordering_given!r})",
+            )
+        no_ordering = set(no_ordering_given)
+        # "alias:field" columns: the same field must not be reachable under
+        # its other key, so a key is blocked when it or its field is
+        aliases = {
+            value[0].split(":")[0]: value[0].split(":")[1]
+            for value in fields
+            if value[0] and ":" in value[0]
+        }
+        blocked = no_ordering | {aliases.get(key, key) for key in no_ordering}
         order_by_struct = [
-            order for order in order_by_struct if next(iter(order)) not in no_ordering
+            order
+            for order in order_by_struct
+            if next(iter(order)) not in blocked
+            and aliases.get(next(iter(order)), next(iter(order))) not in blocked
         ]
         order_by = []
         position = {}
@@ -2684,7 +2702,9 @@ class GenList(GenBase, ListView):  # pyright: ignore[reportIncompatibleVariableO
             lbl = None
             # use __autofields for ordering by alias
             for field in self.__autorules:
-                if f"{name}:" in field:
+                # The alias is the part before ":", compared whole: a key that
+                # only ends like an alias ("o" for "who") is not that column
+                if ":" in field and field.split(":")[0] == name:
                     name = field.split(":")[0]
                     lbl = field.split(":")[1]
                     break
@@ -2781,7 +2801,11 @@ class GenList(GenBase, ListView):  # pyright: ignore[reportIncompatibleVariableO
             sort[order_key]["align"] = align
             sort[order_key]["type"] = type_field
             sort[order_key]["show_title"] = show_title
-            sort[order_key]["sortable"] = bool(name) and order_key not in no_ordering
+            sort[order_key]["sortable"] = (
+                bool(name)
+                and order_key not in blocked
+                and aliases.get(order_key, order_key) not in blocked
+            )
 
             if filter_column:
                 sort[order_key]["filter"] = filter_column

@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   showed only `"1": "b"`); a key whose text is already taken is now shown by
   its `repr()` (`"'1'"`), so every entry is kept. The "simple" view always
   showed both.
+- `GenList.no_ordering`: a request could still order by a blocked column
+  through its other key (the field of a column listed by its alias, or the
+  alias of a column listed by its field); both keys are now dropped, and the
+  header marks the column not sortable either way. A `str` value, which was
+  read as a set of characters, raises `ImproperlyConfigured`. An ordering key
+  is matched to an alias whole: a key that only ended like an alias (`o` for
+  `who`) was taken for that column and failed with `KeyError`.
 
 ## [6.5.0] - 2026-12-02
 ### Added

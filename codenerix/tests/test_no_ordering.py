@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from django.contrib.admin.models import ADDITION, LogEntry
 from django.contrib.auth.models import User
+from django.core.exceptions import FieldError, ImproperlyConfigured
 from django.test import RequestFactory, override_settings
 
 # Same settings as test_list_queries.py: read while codenerix.views loads and per request
@@ -128,3 +129,49 @@ def test_default_ordering_may_use_blocked_column() -> None:
     assert _reprs(_get(LogListDefault, {})) == ["o2", "o1", "o0"]
     # A blocked key in the request does not override it
     assert _reprs(_get(LogListDefault, {"user__username": -1})) == ["o2", "o1", "o0"]
+
+
+class LogListByField(LogList):
+    # The aliased column listed by its field, not by its alias
+    no_ordering = ["user__email"]
+
+
+class LogListStr(LogList):
+    no_ordering = "who"
+
+
+@pytest.mark.django_db
+def test_field_behind_a_blocked_alias_is_ignored() -> None:
+    _entries()
+    # "who" is blocked; its field user__email must not order the list either
+    # (user__email descending would give o0, o1, o2)
+    answer = _get(LogList, {"user__email": -1, "object_repr": -2})
+    assert _reprs(answer) == ["o2", "o1", "o0"]
+    assert answer["table"]["head"]["ordering"] == {"object_repr": -1}
+
+
+@pytest.mark.django_db
+def test_alias_of_a_blocked_field_is_ignored() -> None:
+    _entries()
+    # who descending would give o0, o1, o2; object_repr descending o2, o1, o0
+    answer = _get(LogListByField, {"who": -1, "object_repr": -2})
+    assert _reprs(answer) == ["o2", "o1", "o0"]
+    assert answer["table"]["head"]["ordering"] == {"object_repr": -1}
+    columns = answer["table"]["head"]["columns"]
+    assert {c["id"]: c["sortable"] for c in columns}["who"] is False
+
+
+@pytest.mark.django_db
+def test_no_ordering_as_a_str_is_refused() -> None:
+    _entries()
+    with pytest.raises(ImproperlyConfigured, match="LogListStr.no_ordering"):
+        _get(LogListStr, {})
+
+
+@pytest.mark.django_db
+def test_alias_is_matched_whole() -> None:
+    _entries()
+    # "o" only ends like the alias "who": it is not that column, so the list
+    # does not order by user__email under it (an unknown key is an error)
+    with pytest.raises(FieldError):
+        _get(LogListDefault, {"o": 1})
