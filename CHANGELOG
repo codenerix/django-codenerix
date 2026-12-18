@@ -38,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read as a set of characters, raises `ImproperlyConfigured`. An ordering key
   is matched to an alias whole: a key that only ended like an alias (`o` for
   `who`) was taken for that column and failed with `KeyError`.
+- `manage.py locales --compile` did nothing: it skipped the extraction and
+  never ran `compilemessages`. It now runs `compilemessages` (with the same
+  `--ignore` patterns) instead of extracting the strings.
 
 ## [6.5.0] - 2026-12-02
 ### Added

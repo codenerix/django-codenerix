@@ -86,7 +86,7 @@ class Command(BaseCommand, Debugger):
             action="store_true",
             dest="compile",
             default=False,
-            help="Compile .po files",
+            help="Compile the .po files into .mo files instead of extracting the strings",
         )
 
     def handle(self, *args, **options):
@@ -265,7 +265,28 @@ class Command(BaseCommand, Debugger):
         ignore_args = [
             arg for pattern in ["env", *options["ignore"]] for arg in ("--ignore", pattern)
         ]
-        if not options["compile"]:
+        if options["compile"]:
+            # --compile builds the .mo files from the catalogs as they are,
+            # without extracting the strings again
+            self.debug("Compiling translations...", color="cyan")
+            result = subprocess.run(
+                (["sudo"] if sudo else [])
+                + [
+                    sys.executable,
+                    f"{basedir}/manage.py",
+                    "compilemessages",
+                    "-v0",
+                    *ignore_args,
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                check=False,
+            )
+            status, output = result.returncode, result.stdout.rstrip("\n")
+            if status:
+                raise CommandError(output)
+        else:
             for code, name in settings.LANGUAGES:
                 self.debug(
                     f"Processing translations for {name}...",
