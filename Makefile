@@ -15,6 +15,7 @@ lint:
 	uv run ruff format --check .
 	uv run mypy codenerix
 	uv run basedpyright codenerix
+	uv run python scripts/check-python-floor.py
 
 test:
 	-# Run tests...

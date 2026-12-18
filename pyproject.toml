@@ -328,7 +328,6 @@ disable    = [
     "too-many-return-statements",  # R0911: funciones legacy grandes (get_queryset, helpers)
     "too-many-locals",             # R0914: get_queryset tiene 131 locals, refactor fuera de alcance
     "too-many-lines",              # C0302: views.py 5689 líneas, dividir el módulo es otro proyecto
-    "wrong-import-position",       # C0413: FP del patrón import condicional (if sys.version_info / assert_never)
     "no-else-raise",                 # R1720
     "no-else-break",                 # R1723
     "consider-using-get",            # R1715

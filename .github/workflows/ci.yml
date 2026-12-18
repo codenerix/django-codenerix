@@ -36,6 +36,9 @@ jobs:
         run: uv run --no-sync --no-build ruff check .
       - name: ruff format --check
         run: uv run --no-sync --no-build ruff format --check .
+      # Every Python floor setting must follow requires-python
+      - name: Python floor settings
+        run: uv run --no-sync --no-build python scripts/check-python-floor.py
 
   types:
     name: Type check (mypy + basedpyright)
