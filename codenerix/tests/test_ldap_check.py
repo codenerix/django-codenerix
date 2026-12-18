@@ -9,7 +9,9 @@ from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
-from django.core.checks import run_checks
+from django.core.checks import ERROR, run_checks
+from django.core.management import call_command
+from django.core.management.base import SystemCheckError
 from django.test import override_settings
 
 from codenerix import checks
@@ -62,26 +64,47 @@ def test_subclass_under_its_own_path_is_not_detected() -> None:
 
 
 @pytest.mark.usefixtures("no_ldap3")
+def test_is_an_error_that_stops_manage_check() -> None:
+    # A Warning with the same id would let check and runserver go on
+    with override_settings(AUTHENTICATION_BACKENDS=[LDAP_BACKEND]):
+        assert [e.level for e in check_ldap_backend(None)] == [ERROR]
+        with pytest.raises(SystemCheckError, match=E009):
+            call_command("check")
+
+
+@pytest.mark.usefixtures("no_ldap3")
+def test_other_path_ending_with_the_class_name_is_not_detected() -> None:
+    # The backend is matched by its exact dotted path, not by its class name
+    path = "myproject.auth.ActiveDirectoryGroupMembershipSSLBackend"
+    with override_settings(AUTHENTICATION_BACKENDS=[path]):
+        assert check_ldap_backend(None) == []
+
+
+@pytest.mark.usefixtures("no_ldap3")
 def test_registered_with_django() -> None:
     with override_settings(AUTHENTICATION_BACKENDS=[LDAP_BACKEND]):
         assert E009 in [m.id for m in run_checks()]
 
 
-def test_running_the_checks_does_not_load_ldap3(tmp_path: Path) -> None:
+def _checks_in_fresh_interpreter(tmp_path: Path, hide_ldap3: bool) -> str:
     # A fresh interpreter: in this one another test may have loaded ldap3
     (tmp_path / "e009_settings.py").write_text(
         "from codenerix.tests.settings import *  # noqa: F403\n"
         f"AUTHENTICATION_BACKENDS = [{LDAP_BACKEND!r}]\n",
     )
-    code = """
+    code = f"""
         import sys
+
+        # A None entry makes find_spec() answer None, as if ldap3 were absent
+        if {hide_ldap3}:
+            sys.modules["ldap3"] = None
 
         import django
         from django.core.checks import run_checks
 
         django.setup()
         ids = [m.id for m in run_checks()]
-        print("codenerix.E009" in ids, "ldap3" in sys.modules)
+        print("codenerix.E009" in ids, sys.modules.get("ldap3") is not None)
     """
     env = dict(os.environ, DJANGO_SETTINGS_MODULE="e009_settings", PYTHONPATH=str(tmp_path))
     result = subprocess.run(
@@ -92,5 +115,14 @@ def test_running_the_checks_does_not_load_ldap3(tmp_path: Path) -> None:
         text=True,
         check=True,
     )
+    return result.stdout.strip()
+
+
+def test_running_the_checks_does_not_load_ldap3(tmp_path: Path) -> None:
     # The real lookup: E009 only where ldap3 is missing, and ldap3 never loaded
-    assert result.stdout.strip() == f"{find_spec('ldap3') is None} False"
+    assert _checks_in_fresh_interpreter(tmp_path, False) == f"{find_spec('ldap3') is None} False"
+
+
+def test_real_lookup_reports_a_missing_ldap3(tmp_path: Path) -> None:
+    # The real find_spec branch, also where ldap3 is installed (CI, tox)
+    assert _checks_in_fresh_interpreter(tmp_path, True) == "True False"

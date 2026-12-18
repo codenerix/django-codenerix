@@ -20,9 +20,15 @@ SAMPLE = (
     'B = _("Marked with underscore")\n'
 )
 
+
+def on_ci() -> bool:
+    # CI=true on GitHub Actions; "false", "0" or empty mean a local run
+    return os.environ.get("CI", "").strip().lower() not in ("", "0", "false", "no")
+
+
 # Skipped only off CI: the CI test job installs gettext, so there it must run
 needs_gettext = pytest.mark.skipif(
-    shutil.which("xgettext") is None and not os.environ.get("CI"),
+    shutil.which("xgettext") is None and not on_ci(),
     reason="gettext tools not installed",
 )
 
@@ -60,3 +66,14 @@ def test_django_makemessages_skips_double_underscore(
     po = _extract(tmp_path, monkeypatch, "makemessages")
     assert 'msgid "Marked with double underscore"' not in po
     assert 'msgid "Marked with underscore"' in po
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("true", True), ("1", True), ("", False), ("false", False), ("0", False), ("False", False)],
+)
+def test_ci_guard_reads_false_as_a_local_run(
+    monkeypatch: pytest.MonkeyPatch, value: str, expected: bool
+) -> None:
+    monkeypatch.setenv("CI", value)
+    assert on_ci() is expected

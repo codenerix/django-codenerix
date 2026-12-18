@@ -14,5 +14,8 @@ def installed_distribution(name: str) -> importlib.metadata.Distribution:
     # there, where an old setup.py develop may have left a stale *.egg-info
     paths = sorted({sysconfig.get_paths()["purelib"], sysconfig.get_paths()["platlib"]})
     found = list(importlib.metadata.distributions(name=name, path=paths))
-    assert len(found) == 1, [d.metadata["Version"] for d in found]
+    assert len(found) == 1, (
+        f"expected one installed distribution of {name} in {paths}, found "
+        f"{len(found)}: {[d.metadata['Version'] for d in found]}"
+    )
     return found[0]
