@@ -1023,12 +1023,17 @@ def _xml_to_tree(node: Any) -> dict[str, Any]:
     return tree
 
 
-def _obj_to_jsonable(obj: Any, depth: int) -> Any:
+def _obj_to_jsonable(
+    obj: Any,
+    depth: int,
+    detected: tuple[str, Any] | None = None,
+) -> Any:
     """
     Turn an object into plain JSON data for the viewer, parsing nested
-    JSON/XML strings with the same depth rules as the "simple" view
+    JSON/XML strings with the same depth rules as the "simple" view;
+    `detected` is what _obj_detect() already returned for obj
     """
-    kind, pobj = _obj_detect(obj, depth)
+    kind, pobj = detected if detected is not None else _obj_detect(obj, depth)
     if kind == "XML":
         root = pobj.documentElement
         return {root.tagName: _xml_to_tree(root)}
@@ -1060,10 +1065,12 @@ def _obj_viewer(
     Render the AngularJS multi-view viewer, with the "simple" rendering inside
     as the fallback shown wherever the codenerixObjViewer directive is absent
     """
-    kind, _ = _obj_detect(obj, depth)
+    # Parsed once: the payload and the fallback both start from it
+    detected = _obj_detect(obj, depth)
+    kind = detected[0]
     payload = {
         "kind": kind,
-        "data": _obj_to_jsonable(obj, depth),
+        "data": _obj_to_jsonable(obj, depth, detected),
         "raw": obj if kind == "XML" else None,
         "labels": _obj_viewer_labels(),
     }
@@ -1097,6 +1104,7 @@ def _obj_viewer(
             text=text,
             wrap=wrap,
             _internal=True,
+            _detected=detected,
         )
     doc.asis("</body>")
     doc.asis("</html>")
@@ -1114,6 +1122,7 @@ def obj_to_html(  # pylint: disable=too-many-arguments
     wrap: bool = True,
     views: Sequence[str] | None = None,
     _internal: Literal[False] = False,
+    _detected: tuple[str, Any] | None = None,
 ) -> tuple[str, SafeString]: ...
 
 
@@ -1128,6 +1137,7 @@ def obj_to_html(  # pylint: disable=too-many-arguments
     wrap: bool = True,
     views: Sequence[str] | None = None,
     _internal: Literal[True],
+    _detected: tuple[str, Any] | None = None,
 ) -> None: ...
 
 
@@ -1141,6 +1151,7 @@ def obj_to_html(  # pylint: disable=too-many-arguments
     wrap=True,
     views=None,
     _internal=False,
+    _detected=None,
 ) -> tuple[str, SafeString] | None:
     """
     Function to convert JSON to HTML
@@ -1173,8 +1184,8 @@ def obj_to_html(  # pylint: disable=too-many-arguments
                 '<div style="word-break: break-all; overflow-wrap: break-word;">',
             )
 
-    # If the object is an string, try to convert it
-    kind, pobj = _obj_detect(obj, depth)
+    # If the object is an string, try to convert it (unless the caller did)
+    kind, pobj = _detected if _detected is not None else _obj_detect(obj, depth)
 
     if tag is None or text is None:
         _, tag, text = doc.tagtext()
