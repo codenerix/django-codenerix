@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python 3.11 or newer is required (`requires-python >=3.11`); Python 3.10
   is no longer supported.
 - Secret scanning: a gitleaks pre-commit hook and a CI job check every
-  commit (RELEASING.md, "Secret scanning").
+  commit (RELEASING.md, "Secret scanning"). The hook is pinned by commit,
+  and an exception must name the matched text exactly.
 - Release process (RELEASING.md): `make publish` runs only on an up-to-date
   `master` with gettext installed, refuses tracked changes besides the version
   bump, commits the release only when the bump is not committed yet, builds

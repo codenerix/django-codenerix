@@ -29,8 +29,9 @@ repos:
   # ==========================================================================
   # Secrets - gitleaks over the staged diff, built from source by pre-commit
   # ==========================================================================
+  # Pinned by commit, not by tag: a tag can be moved
   - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.30.1
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
     hooks:
       - id: gitleaks
         # Upstream's command with git color off: color=always blinds gitleaks.

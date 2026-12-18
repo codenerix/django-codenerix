@@ -63,11 +63,9 @@ SPAN = {"generic-api-key": 1, "private-key": 6}
 META = set(".^$*+?{}[]|()")
 
 
-def literal_path(pattern: str) -> str | None:
-    """Return the path an anchored, fully escaped regex names, else None."""
-    if not (pattern.startswith("^") and pattern.endswith("$")):
-        return None
-    out, body, i = [], pattern[1:-1], 0
+def literal(body: str) -> str | None:
+    """Return the text a fully escaped regex matches, else None."""
+    out, i = [], 0
     while i < len(body):
         c = body[i]
         if c == "\\":
@@ -81,6 +79,13 @@ def literal_path(pattern: str) -> str | None:
             out.append(c)
             i += 1
     return "".join(out) or None
+
+
+def literal_path(pattern: str) -> str | None:
+    """Return the path an anchored, fully escaped regex names, else None."""
+    if not (pattern.startswith("^") and pattern.endswith("$")):
+        return None
+    return literal(pattern[1:-1])
 
 
 # Each exception from .gitleaks.toml: one rule set, exact files, a pattern
@@ -103,6 +108,10 @@ for n, entry in enumerate(cfg.get("allowlists", []), 1):
     paths = [literal_path(p) for p in entry["paths"]]
     if None in paths:
         fail(f"[[allowlists]] {n}: each path must be one exact file, ^escaped/path$")
+    # A pattern narrower than the canary fakes (a fixed length, a letter they
+    # never use) would let them through and still hide real keys of its shape
+    if None in (literal(r) for r in entry["regexes"]):
+        fail(f"[[allowlists]] {n}: each regex must be the matched text, fully escaped")
     allow.append((entry["targetRules"], paths))
 
 # Each exception from .gitleaksignore: a published commit's fingerprint
@@ -149,7 +158,9 @@ plants: dict[str, dict[int, str]] = {}
 
 
 def used(path: str) -> set[int]:
-    return {ln + k for ln, r in plants.get(path, {}).items() for k in range(SPAN[r] + 1)}
+    # Fakes may touch: gitleaks finds each at its own line even with no blank
+    # line between them, so fingerprints on adjacent lines can both be planted
+    return {ln + k for ln, r in plants.get(path, {}).items() for k in range(SPAN[r])}
 
 
 def plant(path: str, rule: str, line: int | None = None) -> None:
@@ -223,7 +234,7 @@ hardened="-m --no-color --no-show-signature --no-ext-diff --no-textconv --defaul
 # git, say), so git must accept every option before the scan runs
 # shellcheck disable=SC2086
 if ! gitout=$(git log --max-count=1 --format=%H $hardened --full-history --all --diff-filter=tuxdb 2>&1 > /dev/null); then
-  echo "gitleaks-scan: $(git --version) rejects a log option of: $hardened --full-history --all --diff-filter=tuxdb" >&2
+  echo "gitleaks-scan: $(git --version) failed on: git log $hardened --full-history --all --diff-filter=tuxdb" >&2
   echo "$gitout" >&2
   exit 1
 fi

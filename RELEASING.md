@@ -171,17 +171,23 @@ Every commit is checked for secrets with
   over the commits of a pull request, and over the full history on every
   push, with the official gitleaks binary checked against the sha256
   written in `ci.yml`. The same script runs by hand over the full history:
-  `GITLEAKS=/path/to/gitleaks scripts/gitleaks-scan.sh`.
+  `GITLEAKS=/path/to/gitleaks scripts/gitleaks-scan.sh`. It needs `python3`
+  3.11 or later on `PATH`, and scans only the commits the clone holds, so
+  run it on a full clone, not a shallow one.
 
 Inline `gitleaks:allow` comments are ignored. A real secret is removed from
 the change and rotated at its source. Only for a false positive, commit with
 `SKIP=gitleaks git commit` and add, in the same change, one `[[allowlists]]`
 entry to `.gitleaks.toml`: the reason in `description`, `condition = "AND"`,
-the rule in `targetRules`, the exact file as `^path$` in `paths` and a
-pattern of the matched text in `regexes`. Published commits are excepted by
+the rule in `targetRules`, the exact file as `^path$` in `paths` and the
+matched text itself, fully escaped (no wildcard, class or repetition), in
+`regexes`. Published commits are excepted by
 fingerprint in `.gitleaksignore`, with the reason in a comment above. The
 CI job refuses any wider exception, and any exception for a rule its canary
-has no fake for.
+has no fake for. Its canary plants generated fakes in every tracked
+top-level directory and requires gitleaks to find them, so a tracked
+top-level `node_modules` or `bower_components`, which gitleaks skips by
+default, fails it.
 
 The scan also reads merge commits, so a merge shows again, under its own
 commit, what its branch added. An excepted finding that reaches the branch
@@ -209,8 +215,9 @@ A diff driver mapped from an in-tree `.gitattributes` or from
 converts the staged diff the hook reads; the CI job, whose runner has no
 such config, is the backstop.
 
-The hook's `rev` and `GITLEAKS_VERSION` and the two sha256 values in
-`ci.yml` name the same gitleaks release and change together.
+The hook's `rev` (the release's commit, with the tag in its `frozen`
+comment) and `GITLEAKS_VERSION` and the two sha256 values in `ci.yml` name
+the same gitleaks release and change together.
 
 ## Troubleshooting
 
