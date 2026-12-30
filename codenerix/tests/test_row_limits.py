@@ -305,3 +305,122 @@ def test_a_missing_address_is_404_and_a_list_that_takes_every_address_ends(
     assert _ask(site, only_row, "PUT", "/rows/PK", owner="me").code == 404
     every = [re_path(r"^rows", _view(GenList, site.row).as_view())]
     assert _ask(site, every, "POST", "/rows").code == 405
+
+
+# Which list limits a row
+
+
+ADDRESSES = [
+    ("GET", "/rows/PK"),
+    ("GET", "/rows/PK/modal"),
+    ("POST", "/rows/PK/edit"),
+    ("POST", "/rows/PK/delete"),
+]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("prefix", ["", "/erp"])
+@pytest.mark.parametrize(("method", "url"), ADDRESSES)
+def test_every_address_of_a_row_follows_its_list(
+    site: SimpleNamespace, method: str, url: str, prefix: str
+) -> None:
+    urls = _tree("rows", site.row)
+    assert _ask(site, urls, method, url, owner="me", prefix=prefix).code < 400
+    hers = _ask(site, urls, method, url, prefix=prefix)
+    assert (hers.fate, hers.code) == ("untouched", 404)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("method", "url"), ADDRESSES)
+@pytest.mark.parametrize(
+    ("root", "slash"), [("caf\u00e9", ""), ("rows", "/")], ids=["encoded", "slash"]
+)
+def test_encoded_addresses_and_addresses_that_end_in_a_slash(
+    site: SimpleNamespace, root: str, slash: str, method: str, url: str
+) -> None:
+    urls = _tree(root, site.row, slash=slash)
+    url = url.replace("rows", root) + slash
+    assert _ask(site, urls, method, url, owner="me").code < 400
+    hers = _ask(site, urls, method, url)
+    assert (hers.fate, hers.code) == ("untouched", 404)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("action", ["edit", "delete"])
+def test_a_pattern_that_takes_a_longer_address(site: SimpleNamespace, action: str) -> None:
+    urls = _tree("rows", site.row, end="")
+    url = f"/rows/PK/{action}/x/y"
+    assert _ask(site, urls, "POST", url, owner="me").code < 400
+    hers = _ask(site, urls, "POST", url)
+    assert (hers.fate, hers.code) == ("untouched", 404)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("inherited", [False, True])
+def test_the_limit_of_the_model_applies_when_the_list_inherits_it(
+    site: SimpleNamespace, inherited: bool
+) -> None:
+    base = _view(GenList, site.soft)
+    clss = type("Inherited", (base,), {"__module__": __name__}) if inherited else base
+    urls = [*_tree("rows", site.soft, with_list=False), re_path("^rows$", clss.as_view())]
+    assert _ask(site, urls, "POST", "/rows/PK/edit", site.soft, owner="me").fate == "changed"
+    assert _ask(site, urls, "POST", "/rows/PK/edit", site.soft).code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("decorator", [lambda view: view, functools.wraps])
+def test_the_list_has_the_arguments_of_its_url(site: SimpleNamespace, decorator: Any) -> None:
+    def limit(self: Any, info: Any) -> dict[str, Q]:
+        return {} if self.everything else _limit(self, info)
+
+    view = _view(GenList, site.row, everything=True, __limitQ__=limit)
+    function = view.as_view(everything=False)
+    if decorator is functools.wraps:
+        inner = function
+        function = functools.wraps(inner)(lambda *args, **kwargs: inner(*args, **kwargs))
+    urls = [*_tree("rows", site.row, with_list=False), re_path("^rows$", function)]
+    assert _ask(site, urls, "POST", "/rows/PK/edit", owner="me").fate == "changed"
+    assert _ask(site, urls, "POST", "/rows/PK/edit").code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_model_may_come_from_the_url_of_the_list(site: SimpleNamespace) -> None:
+    function = _view(GenList, site.row).as_view(model=site.soft)
+    urls = [*_tree("rows", site.soft, with_list=False), re_path("^rows$", function)]
+    for method, url in ADDRESSES:
+        assert _ask(site, urls, method, url, site.soft, owner="me").code < 400
+        assert _ask(site, urls, method, url, site.soft).code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_list_in_its_place_goes_before_a_nearer_one(site: SimpleNamespace) -> None:
+    # /rows/<pk> is a list too, with no limit: an edit address looks two pieces up
+    urls = [
+        re_path(r"^rows/(?P<pk>\w+)$", _view(GenList, site.row).as_view()),
+        *_tree("rows", site.row),
+    ]
+    assert _ask(site, urls, "POST", "/rows/PK/edit").code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("slash", ["", "/"])
+def test_the_list_in_its_place_counts_whatever_its_model_is(
+    site: SimpleNamespace, slash: str
+) -> None:
+    urls = [
+        re_path(rf"^rows{slash}$", _view(GenList, site.soft, __limitQ__=_limit).as_view()),
+        *_tree("rows", site.row, slash=slash, with_list=False),
+    ]
+    url = f"/rows/PK/edit{slash}"
+    assert _ask(site, urls, "POST", url, owner="me").fate == "changed"
+    assert _ask(site, urls, "POST", url).code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_nearest_list_above_goes_first(site: SimpleNamespace) -> None:
+    urls = [
+        re_path(r"^top$", _view(GenList, site.row).as_view()),
+        *_tree("top/rows", site.row),
+    ]
+    assert _ask(site, urls, "GET", "/top/rows/PK/modal", owner="me").code == 200
+    assert _ask(site, urls, "GET", "/top/rows/PK/modal").code == 404

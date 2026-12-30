@@ -16,6 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - After one of those requests, the same view answered JSON to every request
   until the process ended.
+- The list that limits a detail, edit or delete view was not found on a site
+  under a prefix, in encoded addresses, in addresses that end in a slash, in
+  those with more pieces than expected (`/<pk>/modal`) and in edit or delete
+  patterns without `$`. It is now looked for in the path of the site and, when
+  it is not in the usual place, in the nearest address above with a list of the
+  same model.
+- Those views did not follow the `__limitQ__` of the model when the list
+  inherits `model` from another list, nor the arguments that `urls.py` gives to
+  the `as_view()` of the list.
 
 ## [6.6.0] - 2026-12-18
 ### Changed

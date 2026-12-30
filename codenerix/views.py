@@ -72,7 +72,7 @@ from django.http import (
 )
 from django.http.response import HttpResponseBase
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import resolve, reverse, reverse_lazy
+from django.urls import ResolverMatch, resolve, reverse, reverse_lazy
 from django.utils import formats, timezone
 from django.utils.decorators import method_decorator
 from django.utils.encoding import smart_str
@@ -752,6 +752,40 @@ def forward_request(request: HttpRequest, action: str) -> HttpResponseBase:
     return match.func(request, *match.args, **match.kwargs)
 
 
+def find_list(
+    request: HttpRequest,
+    model: Any,
+    cut_index: int,
+) -> tuple[type["GenList"], Any, ResolverMatch] | None:
+    """
+    List that limits the row of this address, with its model and its URL.
+
+    It is looked for ``cut_index`` pieces above the address and, when it is not
+    there (``/rows/5/modal``), in the nearest address above with a list of
+    ``model``. It has to be that class: the list of a proxy or a child model does
+    not count, since the limit of one may not be right for the other.
+    """
+    # path_info: without the prefix of the site and decoded, as resolve() wants it
+    pieces = request.path_info.rstrip("/").split("/")
+    cuts = [cut_index, *(cut for cut in range(1, len(pieces)) if cut != cut_index)]
+    for cut in cuts:
+        address = "/".join(pieces[:-cut])
+        # Projects end their addresses with a slash or without it
+        for candidate in (address, f"{address}/"):
+            try:
+                match = resolve(candidate)
+            except Http404:
+                continue
+            clss = get_class(match.func)
+            if clss is None or not issubclass(clss, GenList):
+                continue
+            initkwargs = getattr(match.func, "view_initkwargs", {})
+            list_model = initkwargs.get("model", getattr(clss, "model", None))
+            if cut == cut_index or (model is not None and list_model is model):
+                return clss, list_model, match
+    return None
+
+
 class GenBase(ContextMixin):
     """
     public = False   # Will not perform permission controls
@@ -1377,31 +1411,22 @@ class GenBase(ContextMixin):
 
         # Default myclass and mykwargs
         myclass = self.__class__
+        mymodel = getattr(self, "model", None)
         mykwargs = self.__kwargs
+        initkwargs = {}
 
         # Check if this class has a limitQ method
         error = False
         if not hasattr(self, "__limitQ__"):
             # Get list class
-            myurl = self.request.get_full_path()
-            if myurl:
-                myurl = myurl.split("?")[0]
-            mylisturl = "/".join(myurl.split("/")[0:-cut_index])
-            try:
-                resolved_url = resolve(mylisturl)
-            except Http404:
-                resolved_url = None
-            if resolved_url is not None:
-                mylistclss = get_class(resolved_url.func)
-                mykwargs = resolved_url.kwargs
-
-                if issubclass(mylistclss, GenList):  # pyright: ignore[reportArgumentType]
-                    # Set class info
-                    myclass = mylistclss
-                else:
-                    error = True
-            else:
+            found = find_list(self.request, mymodel, cut_index)
+            if found is None:
                 error = True
+            else:
+                myclass, mymodel, match = found
+                mykwargs = match.kwargs
+                # The list may depend on what urls.py gives to as_view()
+                initkwargs = getattr(match.func, "view_initkwargs", {})
 
         # Configure class and MODELINF
         info = model_inspect(myclass)
@@ -1416,7 +1441,7 @@ class GenBase(ContextMixin):
         MsearchF = None  # noqa: N806
         MsearchQ = None  # noqa: N806
         if hasattr(myclass, "__limitQ__"):
-            Mclass = myclass()  # noqa: N806
+            Mclass = myclass(**initkwargs)  # noqa: N806
             Mclass.request = self.request  # pylint: disable=no-member
             Mclass.user = self.user
             Mclass.codenerix_request = self.codenerix_request
@@ -1424,7 +1449,7 @@ class GenBase(ContextMixin):
             Mclass.profile = self.profile
             MlimitQ = Mclass.__limitQ__  # noqa: N806
         MODELINF = MODELINFO(  # noqa: N806
-            myclass.__dict__.get("model", None),
+            mymodel,
             appname,
             modelname,
             myclass.__module__,
