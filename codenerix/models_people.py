@@ -22,6 +22,7 @@ import hashlib
 import operator
 from functools import reduce
 from logging import getLogger
+from typing import Any
 
 from django.conf import settings
 from django.contrib.auth.models import Group, Permission, User
@@ -29,6 +30,8 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.validators import validate_email
 from django.db import models
 from django.db.models import Q
+from django.db.models.signals import post_delete, pre_delete
+from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.encoding import smart_str
 from django.utils.translation import gettext_lazy as _
@@ -494,16 +497,11 @@ class GenRole(CodenerixModel):  # META: Abstract class
             using or self._state.db or "default"  # pylint: disable=no-member
         )
 
-        # Get related person
-        person = self.__CDNX_search_person_CDNX__()
-        result = super().delete(  # pylint: disable=no-member
+        # The person's permissions are refreshed by refresh_deleted_role()
+        return super().delete(  # pylint: disable=no-member
             using=using,
             keep_parents=keep_parents,
         )
-        if person:
-            # update permissions
-            person.refresh_permissions(quiet=True, using=using)
-        return result
 
     def __CDNX_search_person_CDNX__(  # pylint: disable=invalid-name # noqa: E501,N802
         self,
@@ -533,3 +531,36 @@ class GenRole(CodenerixModel):  # META: Abstract class
         person = self.__CDNX_search_person_CDNX__()
         if person:
             person.refresh_permissions(quiet=True, using=using)
+
+
+@receiver(pre_delete)
+def remember_person(sender: type[models.Model], instance: Any, using: str, **kwargs) -> None:
+    """
+    Keep the person of a role that is about to be deleted. In a cascade the person
+    may be deleted before the role, and the user stays.
+    """
+    del sender, kwargs  # Unused
+    # For every model, as the receivers of codenerix.models: a deletion sends the
+    # signals of each row anyway
+    if not isinstance(instance, GenRole):
+        return
+    person = instance.__CDNX_search_person_CDNX__()
+    if person:
+        # Read again, in this database: that one may remember the deleted role
+        person = type(person)._base_manager.using(using).filter(pk=person.pk).first()
+    instance._codenerix_person = person  # type: ignore[attr-defined] # pyright: ignore[reportAttributeAccessIssue]
+
+
+@receiver(post_delete)
+def refresh_deleted_role(sender: type[models.Model], instance: Any, using: str, **kwargs) -> None:
+    """
+    Refresh the permissions of a person who loses a role, however it is deleted:
+    the instance, a queryset or a cascade.
+    """
+    del sender, kwargs  # Unused
+    person = getattr(instance, "_codenerix_person", None)
+    if person is None or person.user_id is None:
+        return
+    # In a cascade the user may be deleted before the role
+    person.user = User._base_manager.using(using).filter(pk=person.user_id).first()
+    person.refresh_permissions(quiet=True, using=using)

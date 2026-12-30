@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Those views did not follow the `__limitQ__` of the model when the list
   inherits `model` from another list, nor the arguments that `urls.py` gives to
   the `as_view()` of the list.
+- The permissions of a person are refreshed when one of the roles is deleted in
+  any way: the instance (they kept those of the deleted role until the person
+  was saved), a queryset or a cascade, and in the database of the deletion.
+  Raw SQL is not covered. As every refresh, it removes the groups given to the
+  user by hand; a queryset now takes about ten queries for each role.
 
 ## [6.6.0] - 2026-12-18
 ### Changed
