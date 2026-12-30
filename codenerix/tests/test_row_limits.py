@@ -221,6 +221,12 @@ def test_rest_request_to_a_row_follows_the_limit_of_its_list(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_patch_is_not_a_rest_request_to_a_row(site: SimpleNamespace) -> None:
+    answer = _ask(site, _tree("rows", site.row), "PATCH", "/rows/PK", owner="me")
+    assert (answer.fate, answer.code) == ("untouched", 405)
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("url", ["/rows/PK?a=1", "/caf\u00e9/PK"])
 def test_rest_request_with_a_query_or_an_encoded_address(site: SimpleNamespace, url: str) -> None:
     urls = [*_tree("rows", site.row), *_tree("caf\u00e9", site.row)]
@@ -381,6 +387,22 @@ def test_the_list_has_the_arguments_of_its_url(site: SimpleNamespace, decorator:
     urls = [*_tree("rows", site.row, with_list=False), re_path("^rows$", function)]
     assert _ask(site, urls, "POST", "/rows/PK/edit", owner="me").fate == "changed"
     assert _ask(site, urls, "POST", "/rows/PK/edit").code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("method", "url"), ADDRESSES)
+def test_the_limit_of_a_sublist_has_the_arguments_of_its_address(
+    site: SimpleNamespace, method: str, url: str
+) -> None:
+    def limit(self: Any, info: Any) -> dict[str, Q]:
+        return {"parent": Q(owner=info.kwargs["cpk"])}
+
+    root = r"owners/(?P<cpk>\w+)/rows"
+    view = _view(GenList, site.row, __limitQ__=limit)
+    urls = [*_tree(root, site.row, with_list=False), re_path(f"^{root}$", view.as_view())]
+    assert _ask(site, urls, method, f"/owners/her{url}").code < 400
+    other = _ask(site, urls, method, f"/owners/me{url}")
+    assert (other.fate, other.code) == ("untouched", 404)
 
 
 @pytest.mark.django_db(transaction=True)

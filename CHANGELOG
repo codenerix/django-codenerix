@@ -27,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     is not affected.
   - Rows left out in `custom_queryset()` or `get_queryset()` are left out of the
     list only: a limit for the views of the row goes in `__limitQ__`.
+  - On a site under a prefix, or whose addresses end in a slash, these views
+    follow the `__limitQ__` of their list for the first time. It runs on a list
+    just built, with its request and its user: a limit that reads something the
+    list sets in its own `dispatch()` fails there.
+  - A list decorated in `urls.py` by a decorator without `functools.wraps` is
+    built with its defaults, not with the arguments of its `as_view()`.
+  - A view with its own `setup()` has to call `super().setup()`: without it, the
+    PUT and POST above get its HTML form and nothing is saved.
 
 ### Fixed
 - After one of those requests, the same view answered JSON to every request
