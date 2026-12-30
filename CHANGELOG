@@ -44,7 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   any way: the instance (they kept those of the deleted role until the person
   was saved), a queryset or a cascade, and in the database of the deletion.
   Raw SQL is not covered. As every refresh, it removes the groups given to the
-  user by hand; a queryset now takes about ten queries for each role.
+  user by hand; a queryset now takes about ten queries for each role. If the
+  refresh fails (a role that stays names a permission that does not exist), the
+  role is not deleted and the error is raised; it used to be deleted first.
 
 ## [6.6.0] - 2026-12-18
 ### Changed

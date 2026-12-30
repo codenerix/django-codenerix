@@ -336,7 +336,11 @@ class GenPerson(GenLog):  # META: Abstract class
                 # Only check roles
                 if model and issubclass(model, GenRole):
                     # Get the link
-                    link = getattr(self, x.name, None)
+                    try:
+                        link = getattr(self, x.name, None)
+                    except ObjectDoesNotExist:
+                        # The relation is in the person and its role was deleted
+                        link = None
 
                     # Check if the linked class has CodenerixMeta
                     if link and hasattr(link, "CodenerixMeta"):
@@ -544,10 +548,20 @@ def remember_person(sender: type[models.Model], instance: Any, using: str, **kwa
     # signals of each row anyway
     if not isinstance(instance, GenRole):
         return
-    person = instance.__CDNX_search_person_CDNX__()
-    if person:
-        # Read again, in this database: that one may remember the deleted role
-        person = type(person)._base_manager.using(using).filter(pk=person.pk).first()
+    person: Any = None
+    for field in instance._meta.get_fields():
+        model: Any = field.related_model
+        if isinstance(field, models.ForeignKey) and issubclass(model, GenPerson):
+            # By the id and not through the instance, which reads its own database
+            # and may give a person that remembers the deleted role
+            key = {field.target_field.attname: getattr(instance, field.attname)}
+            person = model._base_manager.using(using).filter(**key).first()
+            break
+    else:
+        # The relation may be in the person
+        person = instance.__CDNX_search_person_CDNX__()
+        if person:
+            person = type(person)._base_manager.using(using).filter(pk=person.pk).first()
     instance._codenerix_person = person  # type: ignore[attr-defined] # pyright: ignore[reportAttributeAccessIssue]
 
 

@@ -117,6 +117,16 @@ def test_the_database_of_the_deletion_is_the_one_refreshed(roles: SimpleNamespac
     assert _granted("default") == (["First", "Second"], [PERMISSION])
 
 
+def test_the_person_may_be_only_in_the_database_of_the_deletion(roles: SimpleNamespace) -> None:
+    person = _person(roles, "first", "second", using="other")
+    role = roles.first.objects.using("other").get()
+    # Not read from there: its relation would look for the person in "default"
+    elsewhere = roles.first(pk=role.pk, person_id=person.pk)
+    elsewhere.delete(using="other")
+    assert not roles.first.objects.using("other").exists()
+    assert _granted("other") == (["Second"], [])
+
+
 def test_a_cascade_from_the_person_leaves_the_user_with_nothing(roles: SimpleNamespace) -> None:
     person = _person(roles, "first", "second", "kept")
     assert _granted() == (["First", "Kept", "Second"], [PERMISSION])
@@ -166,3 +176,53 @@ def test_a_model_that_is_not_a_role_is_left_alone() -> None:
     user.delete()
     assert not hasattr(user, "_codenerix_person")
     assert Group.objects.get() == group
+
+
+def test_a_refresh_that_fails_keeps_the_role(roles: SimpleNamespace) -> None:
+    person = _person(roles, "first", "second")
+    roles.second.CodenerixMeta.rol_permissions = ["missing_permission"]
+    with pytest.raises(OSError, match="missing_permission"):
+        roles.first.objects.get(person=person).delete()
+    assert roles.first.objects.filter(person=person).exists()
+    assert _granted() == (["First", "Second"], [PERMISSION])
+
+
+@pytest.mark.parametrize("on_delete", [models.SET_NULL, models.CASCADE])
+def test_the_relation_may_be_in_the_person(on_delete: Any) -> None:
+    app = {"app_label": "codenerix"}
+    role: Any = type(
+        "RolePermissionsHeld",
+        (GenRole,),
+        {
+            "__module__": __name__,
+            "Meta": type("Meta", (GenRole.Meta,), app),
+            "CodenerixMeta": type("Meta", (GenRole.CodenerixMeta,), {"rol_groups": {"Held": []}}),
+        },
+    )
+    person: Any = type(
+        "RolePermissionsHolder",
+        (GenPerson,),
+        {
+            "__module__": __name__,
+            "Meta": type("Meta", (GenPerson.Meta,), app),
+            "held": models.OneToOneField(role, on_delete=on_delete, null=True),
+        },
+    )
+    built = [role, person]
+    with connections["default"].schema_editor() as editor:
+        for model in built:
+            editor.create_model(model)
+    try:
+        user = User.objects.create(username="user")
+        person.objects.create(user=user, name="Name", surname="Surname", held=role.objects.create())
+        assert _granted() == (["Held"], [])
+        role.objects.get().delete()
+        assert _granted() == ([], [])
+        assert person.objects.count() == (1 if on_delete is models.SET_NULL else 0)
+    finally:
+        with connections["default"].schema_editor() as editor:
+            for model in reversed(built):
+                editor.delete_model(model)
+        for model in built:
+            del apps.all_models["codenerix"][model._meta.model_name]
+        apps.clear_cache()
