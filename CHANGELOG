@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The list is the one in the usual place (`/rows` for `/rows/5` and
     `/rows/5/edit`) or else the nearest above with the same model, that very
     class: the list of a proxy or a child model does not count there.
+  - The pattern of a list in `urls.py` ends in `$` and takes no more than the
+    address of that list. One without `$` does not replace a nearer list, but a
+    list that takes the rest of the address as an argument, or that hides
+    another by its place in the file, can still be taken for the list of views
+    that hang farther below.
   - If a view has no list on purpose, define `__limitQ__(self, info)` in it and
     return its limit, or `{}` if it has none. This works in earlier versions
     too, so it can be done before upgrading, except for a limit with the key
@@ -44,7 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   those with more pieces than expected (`/<pk>/modal`) and in edit or delete
   patterns without `$`. It is now looked for in the path of the site and, when
   it is not in the usual place, in the nearest address above with a list of the
-  same model.
+  same model. A list whose pattern has no `$` does not count at the longer
+  addresses it answers.
 - Those views did not follow the `__limitQ__` of the model when the list
   inherits `model` from another list, nor the arguments that `urls.py` gives to
   the `as_view()` of the list.

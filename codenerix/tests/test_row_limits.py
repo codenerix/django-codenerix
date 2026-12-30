@@ -547,3 +547,141 @@ def test_farther_up_only_a_list_of_the_very_model_counts(site: SimpleNamespace, 
         # In its place the list counts whatever its model is, as always
         assert _ask(site, urls, "GET", "/rows/PK", of_view, owner="me").code == 200
         assert _ask(site, urls, "GET", "/rows/PK", of_view).code == 404
+
+
+# Lists whose pattern takes more than their own address
+
+
+def _by_who(self: Any, info: Any) -> dict[str, Q]:
+    return _limit(self, info) if info.kwargs.get("who") else {}
+
+
+def _check_closed(site: SimpleNamespace, urls: list[Any], root: str, slash: str) -> None:
+    for method, url in ADDRESSES:
+        address = url.replace("/rows", f"/{root}", 1) + slash
+        mine = _ask(site, urls, method, address, owner="me")
+        assert mine.code < 400, f"{method} {address}"
+        hers = _ask(site, urls, method, address)
+        assert (hers.fate, hers.code) == ("untouched", 404), f"{method} {address}"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("slash", ["", "/"])
+@pytest.mark.parametrize("wide_model", ["row", "proxy"])
+@pytest.mark.parametrize("wide", ["^top", r"^top/(?P<rest>\w+)", r"^top/(?P<rest>.*)$"])
+def test_a_wide_list_does_not_replace_a_nearer_one(
+    site: SimpleNamespace, wide: str, wide_model: str, slash: str
+) -> None:
+    every = _view(GenList, getattr(site, wide_model)).as_view()
+    urls = [*_tree("top/rows", site.row, slash=slash), re_path(wide, every)]
+    _check_closed(site, urls, "top/rows", slash)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("wide", ["^top", "^top/"])
+@pytest.mark.parametrize(("slash", "pattern"), [("", ""), ("/", "/"), ("", "/?")])
+def test_a_wide_list_does_not_count_far_below_itself(
+    site: SimpleNamespace, slash: str, pattern: str, wide: str
+) -> None:
+    urls = [
+        re_path(rf"^top/rows/(?P<pk>\w+)/a/b{pattern}$", _view(GenDetail, site.row).as_view()),
+        *_tree("top/rows", site.row, slash=pattern),
+        re_path(wide, _view(GenList, site.proxy).as_view()),
+    ]
+    assert _ask(site, urls, "GET", f"/top/rows/PK/a/b{slash}", owner="me").code == 200
+    assert _ask(site, urls, "GET", f"/top/rows/PK/a/b{slash}").code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("action", ["edit", "delete"])
+def test_a_view_below_the_edit_or_delete_address(site: SimpleNamespace, action: str) -> None:
+    urls = [
+        re_path(rf"^top/rows/(?P<pk>\w+)/{action}/more$", _view(GenDetail, site.row).as_view()),
+        *_tree("top/rows", site.row),
+        re_path(r"^top/(?P<rest>.*)$", _view(GenList, site.row).as_view()),
+    ]
+    assert _ask(site, urls, "GET", f"/top/rows/PK/{action}/more", owner="me").code == 200
+    assert _ask(site, urls, "GET", f"/top/rows/PK/{action}/more").code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_same_list_in_two_patterns_counts_in_both(site: SimpleNamespace) -> None:
+    # Of another model, so it counts only in its place: the shorter one is not
+    function = _view(GenList, site.proxy, __limitQ__=_limit).as_view()
+    urls = [
+        *_tree("rows/old", site.row, with_list=False),
+        re_path("^rows$", function),
+        re_path("^rows/old$", function),
+    ]
+    assert _ask(site, urls, "POST", "/rows/old/PK/edit", owner="me").fate == "changed"
+    assert _ask(site, urls, "POST", "/rows/old/PK/edit").code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("slash", ["", "/"])
+def test_a_sublist_under_a_wide_parent(site: SimpleNamespace, slash: str) -> None:
+    parent = re_path(r"^own/(?P<cpk>\w+)", _view(GenList, site.row).as_view())
+    urls = [*_tree(r"own/(?P<cpk>\w+)/sub", site.row, slash=slash), parent]
+    _check_closed(site, urls, "own/9/sub", slash)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("slash", ["", "/"])
+def test_the_own_list_may_have_an_open_pattern(site: SimpleNamespace, slash: str) -> None:
+    own = re_path("^rows", _view(GenList, site.row, __limitQ__=_limit).as_view())
+    urls = [*_tree("rows", site.row, slash=slash, with_list=False), own]
+    _check_closed(site, urls, "rows", slash)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("slash", ["", "/"])
+@pytest.mark.parametrize(
+    "patterns",
+    [
+        [r"^rows(?:/(?P<who>\w+))?/?$"],
+        [r"^rows(?:/(?P<who>\w+))?"],
+        [r"^rows/?$", r"^rows/(?P<who>\w+)/?$"],
+    ],
+    ids=["one", "open", "two"],
+)
+def test_a_list_with_an_optional_argument_keeps_it(
+    site: SimpleNamespace, patterns: list[str], slash: str
+) -> None:
+    # The same function in all: only its argument tells one list from the other
+    function = _view(GenList, site.row, __limitQ__=_by_who).as_view()
+    urls = [
+        *_tree("rows/mine", site.row, slash=slash, with_list=False),
+        *(re_path(pattern, function) for pattern in patterns),
+    ]
+    _check_closed(site, urls, "rows/mine", slash)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("slash", "of_list"), [("", "/"), ("/", "")])
+@pytest.mark.parametrize("wide", [[], ["^top"]], ids=["alone", "under a wide list"])
+def test_a_list_and_its_rows_may_differ_in_the_final_slash(
+    site: SimpleNamespace, wide: list[str], slash: str, of_list: str
+) -> None:
+    own = _view(GenList, site.row, __limitQ__=_limit).as_view()
+    urls = [
+        *_tree("top/rows", site.row, slash=slash, with_list=False),
+        re_path(f"^top/rows{of_list}$", own),
+        *(re_path(pattern, _view(GenList, site.row).as_view()) for pattern in wide),
+    ]
+    _check_closed(site, urls, "top/rows", slash)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("slash", ["", "/"])
+@pytest.mark.parametrize("wide", ["^top", r"^top/(?P<rest>\w+)"])
+def test_a_wide_list_first_in_the_file_answers_instead_of_the_row(
+    site: SimpleNamespace, wide: str, slash: str
+) -> None:
+    urls = [
+        re_path(wide, _view(GenList, site.row).as_view()),
+        *_tree("top/rows", site.row, slash=slash),
+    ]
+    for method, url in ADDRESSES:
+        answer = _ask(site, urls, method, f"/top{url}{slash}")
+        assert answer.fate == "untouched"
+        assert "details" not in answer.text

@@ -764,20 +764,48 @@ def find_list(
     there (``/rows/5/modal``), in the nearest address above with a list of
     ``model``. It has to be that class: the list of a proxy or a child model does
     not count, since the limit of one may not be right for the other.
+
+    A pattern without ``$`` answers longer addresses too, where it is not the list
+    of what hangs from them. So a list counts at an address only if no shorter one
+    gives the same list with the same arguments.
     """
     # path_info: without the prefix of the site and decoded, as resolve() wants it
-    pieces = request.path_info.rstrip("/").split("/")
+    path_info = request.path_info
+    pieces = path_info.rstrip("/").split("/")
+    # Projects end their addresses with a slash or without it: first as this one,
+    # since the other form may fall in the pattern of another list
+    endings = ("/", "") if path_info.endswith("/") else ("", "/")
+    found: dict[str, ResolverMatch | None] = {}
+
+    def look(cut: int, ending: str) -> ResolverMatch | None:
+        address = "/".join(pieces[:-cut]) + ending
+        if address not in found:
+            try:
+                found[address] = resolve(address)
+            except Http404:
+                found[address] = None
+        return found[address]
+
+    def answers_shorter(match: ResolverMatch, cut: int) -> bool:
+        return any(
+            other is not None
+            and other.func is match.func
+            and (other.route, other.args, other.kwargs) == (match.route, match.args, match.kwargs)
+            for shorter in range(cut + 1, len(pieces) + 1)
+            for other in (look(shorter, ending) for ending in endings)
+        )
+
     cuts = [cut_index, *(cut for cut in range(1, len(pieces)) if cut != cut_index)]
     for cut in cuts:
-        address = "/".join(pieces[:-cut])
-        # Projects end their addresses with a slash or without it
-        for candidate in (address, f"{address}/"):
-            try:
-                match = resolve(candidate)
-            except Http404:
+        for ending in endings:
+            match = look(cut, ending)
+            clss = get_class(match.func) if match else None
+            if match is None or clss is None:
                 continue
-            clss = get_class(match.func)
-            if clss is None or not issubclass(clss, GenList):
+            if issubclass(clss, (GenDetail, GenUpdate, GenDelete)):
+                # The address is that of a row, whatever its other form gives
+                break
+            if not issubclass(clss, GenList) or answers_shorter(match, cut):
                 continue
             initkwargs = getattr(match.func, "view_initkwargs", {})
             list_model = initkwargs.get("model", getattr(clss, "model", None))
