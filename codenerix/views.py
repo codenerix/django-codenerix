@@ -1415,18 +1415,22 @@ class GenBase(ContextMixin):
         mykwargs = self.__kwargs
         initkwargs = {}
 
-        # Check if this class has a limitQ method
-        error = False
+        # The limits come from this class or, without a limitQ method, from its list
         if not hasattr(self, "__limitQ__"):
             # Get list class
             found = find_list(self.request, mymodel, cut_index)
             if found is None:
-                error = True
-            else:
-                myclass, mymodel, match = found
-                mykwargs = match.kwargs
-                # The list may depend on what urls.py gives to as_view()
-                initkwargs = getattr(match.func, "view_initkwargs", {})
+                # A warning: an error would mail ADMINS once per request
+                logger.warning(
+                    f"{self.__class__.__name__}: no list above {self.request.path_info!r}. "
+                    "Define __limitQ__(self, info) in the view with the limit of its rows, "
+                    "or {} if they have none",
+                )
+                raise Http404
+            myclass, mymodel, match = found
+            mykwargs = match.kwargs
+            # The list may depend on what urls.py gives to as_view()
+            initkwargs = getattr(match.func, "view_initkwargs", {})
 
         # Configure class and MODELINF
         info = model_inspect(myclass)
@@ -1470,26 +1474,26 @@ class GenBase(ContextMixin):
 
         # Process data
         distinct = False
-        if not error:
-            # Filter on limits
-            if hasattr(self, "__limitQ__"):
-                limits = self.__limitQ__(MODELINF)
+        # Filter on limits
+        if hasattr(self, "__limitQ__"):
+            limits = self.__limitQ__(MODELINF)
+        else:
+            limits = MODELINF.limitQ()
+
+        # Keep going
+        qobjects = None
+        for name in limits:
+            # Without a prefix when the limit is the view's own
+            if name in ("distinct", "i_distinct", "e_distinct"):
+                distinct = True
             else:
-                limits = MODELINF.limitQ()
-
-            # Keep going
-            qobjects = None
-            for name in limits:
-                if name in ("i_distinct", "e_distinct"):
-                    distinct = True
+                if qobjects:
+                    qobjects &= limits[name]
                 else:
-                    if qobjects:
-                        qobjects &= limits[name]
-                    else:
-                        qobjects = limits[name]
+                    qobjects = limits[name]
 
-            if qobjects:
-                queryset = queryset.filter(qobjects)
+        if qobjects:
+            queryset = queryset.filter(qobjects)
 
         if hasattr(self, "annotations"):
             # Prepare annotations

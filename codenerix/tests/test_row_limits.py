@@ -424,3 +424,104 @@ def test_the_nearest_list_above_goes_first(site: SimpleNamespace) -> None:
     ]
     assert _ask(site, urls, "GET", "/top/rows/PK/modal", owner="me").code == 200
     assert _ask(site, urls, "GET", "/top/rows/PK/modal").code == 404
+
+
+# No list above
+
+
+LOOSE = [
+    ("GET", "/loose/PK", GenDetail),
+    ("POST", "/loose/PK/edit", GenUpdate),
+    ("POST", "/loose/PK/delete", GenDelete),
+]
+
+
+def _loose(base: Any, model: Any, url: str, **attrs: Any) -> list[Any]:
+    regex = "^" + url[1:].replace("PK", r"(?P<pk>\w+)") + "$"
+    return [re_path(regex, _view(base, model, **attrs).as_view())]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("what", ["nothing", "function", "view"])
+@pytest.mark.parametrize(("method", "url", "base"), LOOSE)
+def test_no_list_above_is_404_and_a_warning(
+    site: SimpleNamespace,
+    caplog: pytest.LogCaptureFixture,
+    method: str,
+    url: str,
+    base: Any,
+    what: str,
+) -> None:
+    urls = _loose(base, site.row, url)
+    if what == "function":
+        urls.append(re_path("^loose$", lambda request: HttpResponse("ok")))
+    elif what == "view":
+        urls.append(re_path("^loose$", _view(GenCreate, site.row).as_view()))
+    answer = _ask(site, urls, method, url, owner="me")
+    assert (answer.fate, answer.code) == ("untouched", 404)
+    logged = [record for record in caplog.records if record.name == "codenerix.views"]
+    assert [record.levelname for record in logged] == ["WARNING"]
+    assert f"{base.__name__}Row" in logged[0].getMessage()
+    assert "'/loose/" in logged[0].getMessage()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("method", "url", "base"), LOOSE)
+def test_the_limit_of_the_view_replaces_the_list(
+    site: SimpleNamespace, method: str, url: str, base: Any
+) -> None:
+    for_all = _loose(base, site.row, url, __limitQ__=lambda self, info: {})
+    assert _ask(site, for_all, method, url).code < 400
+    limited = _loose(base, site.row, url, __limitQ__=_limit)
+    assert _ask(site, limited, method, url, owner="me").code < 400
+    assert _ask(site, limited, method, url).code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_limit_of_the_view_replaces_that_of_the_model_too(site: SimpleNamespace) -> None:
+    urls = _loose(GenUpdate, site.soft, "/loose/PK/edit", __limitQ__=lambda self, info: {})
+    assert _ask(site, urls, "POST", "/loose/PK/edit", site.soft).fate == "changed"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_limit_of_a_view_may_ask_for_distinct_as_that_of_a_list(site: SimpleNamespace) -> None:
+    def limit(self: Any, info: Any) -> dict[str, Any]:
+        return {**_limit(self, info), "distinct": True}
+
+    urls = _loose(GenUpdate, site.row, "/loose/PK/edit", __limitQ__=limit)
+    assert _ask(site, urls, "POST", "/loose/PK/edit", owner="me").fate == "changed"
+    assert _ask(site, urls, "POST", "/loose/PK/edit").code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_queryset_is_respected_and_does_not_replace_the_list(site: SimpleNamespace) -> None:
+    base = _view(GenUpdate, site.row)
+
+    def get_object(self: Any, queryset: Any = None) -> Any:
+        return base.get_object(self, site.row.objects.exclude(name="original"))
+
+    urls = _tree("rows", site.row)
+    under = _loose(GenUpdate, site.row, "/rows/PK/edit", get_object=get_object)
+    assert _ask(site, [*under, *urls], "POST", "/rows/PK/edit", owner="me").code == 404
+
+    def everything(self: Any, queryset: Any = None) -> Any:
+        return base.get_object(self, site.row.objects.all())
+
+    own = _loose(GenUpdate, site.row, "/loose/PK/edit", get_object=everything)
+    under = _loose(GenUpdate, site.row, "/rows/PK/edit", get_object=everything)
+    assert _ask(site, [*under, *urls], "POST", "/rows/PK/edit", owner="me").fate == "changed"
+    assert _ask(site, [*under, *urls], "POST", "/rows/PK/edit").code == 404
+    assert _ask(site, own, "POST", "/loose/PK/edit", owner="me").code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("other", ["proxy", "child", "soft"])
+def test_farther_up_only_a_list_of_the_very_model_counts(site: SimpleNamespace, other: str) -> None:
+    model = getattr(site, other)
+    for of_list, of_view in ((site.row, model), (model, site.row)):
+        limited = re_path("^rows$", _view(GenList, of_list, __limitQ__=_limit).as_view())
+        urls = [*_tree("rows", of_view, with_list=False), limited]
+        assert _ask(site, urls, "GET", "/rows/PK/modal", of_view, owner="me").code == 404
+        # In its place the list counts whatever its model is, as always
+        assert _ask(site, urls, "GET", "/rows/PK", of_view, owner="me").code == 200
+        assert _ask(site, urls, "GET", "/rows/PK", of_view).code == 404

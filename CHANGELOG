@@ -12,6 +12,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   taken from the request, so they work under every server (only those that give
   `REQUEST_URI` answered them), under a prefix, with a query string and with
   encoded addresses.
+- **Upgrade note.** A detail, edit or delete view needs a list above its
+  address, or its own `__limitQ__`. Without either it answers 404 and logs a
+  warning with the view and the address; it used to work with no limit.
+  - The list is the one in the usual place (`/rows` for `/rows/5` and
+    `/rows/5/edit`) or else the nearest above with the same model, that very
+    class: the list of a proxy or a child model does not count there.
+  - If a view has no list on purpose, define `__limitQ__(self, info)` in it and
+    return its limit, or `{}` if it has none. This works in earlier versions
+    too, so it can be done before upgrading, except for a limit with the key
+    `distinct`, which a view accepts from now on.
+  - A queryset given to `get_object()` is respected but does not replace
+    either. A view that overrides `get_object()` without calling the original
+    is not affected.
+  - Rows left out in `custom_queryset()` or `get_queryset()` are left out of the
+    list only: a limit for the views of the row goes in `__limitQ__`.
 
 ### Fixed
 - After one of those requests, the same view answered JSON to every request
