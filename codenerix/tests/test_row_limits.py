@@ -1,0 +1,307 @@
+"""Views of one row: which list limits them, and the REST requests they answer.
+
+A list limits its rows with ``__limitQ__``; the detail, edit and delete views of
+those rows follow the same limit. PUT and DELETE to a row and POST to a list are
+answered by the views of ``/edit``, ``/delete`` and ``/add``.
+"""
+
+import functools
+import json
+from collections.abc import Callable, Iterator
+from types import SimpleNamespace
+from typing import Any
+from urllib.parse import quote
+
+import pytest
+from django.apps import apps
+from django.contrib.auth.models import User
+from django.core.exceptions import PermissionDenied
+from django.db import connection, models
+from django.db.models import Q
+from django.http import HttpRequest, HttpResponse
+from django.test import Client, override_settings
+from django.urls import re_path
+
+from codenerix.models import CodenerixModel
+
+VIEW_SETTINGS = {"STATIC_URL": "/static/", "MEDIA_URL": "/media/"}
+with override_settings(**VIEW_SETTINGS):
+    from codenerix.forms import GenModelForm
+    from codenerix.views import (
+        GenCreate,
+        GenDelete,
+        GenDetail,
+        GenList,
+        GenUpdate,
+        status,
+    )
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "OPTIONS": {
+            "loaders": [
+                (
+                    "django.template.loaders.locmem.Loader",
+                    {
+                        f"codenerix/{name}.html": name
+                        for name in ("form", "add", "delete", "details", "list")
+                    },
+                ),
+            ],
+        },
+    },
+]
+MIDDLEWARE = [
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+]
+
+Decorator = Callable[[Any], Any]
+
+
+def _limit(self: Any, info: Any) -> dict[str, Q]:
+    return {"owner": Q(owner=info.request.user.username)}
+
+
+def _model(title: str, base: Any = CodenerixModel, **attrs: Any) -> Any:
+    meta = type("Meta", (), {"app_label": "codenerix", **attrs.pop("meta", {})})
+    return type(f"RowLimits{title}", (base,), {"__module__": __name__, "Meta": meta, **attrs})
+
+
+def _columns() -> dict[str, Any]:
+    return {
+        "name": models.CharField(max_length=40),
+        "owner": models.CharField(max_length=40),
+        "__str__": lambda self: self.name,
+        "__fields__": lambda self, info: [("name", "Name")],
+    }
+
+
+def _view(base: Any, model: Any, **attrs: Any) -> Any:
+    """A view of its own for each address: some requests may leave marks on a class."""
+    if base in (GenUpdate, GenCreate) and "form_class" not in attrs:
+        meta = type("Meta", (), {"model": model, "fields": ["name"]})
+        form = type("Form", (GenModelForm,), {"Meta": meta, "__groups__": lambda self: []})
+        attrs["form_class"] = form
+    return type(f"{base.__name__}Row", (base,), {"__module__": __name__, "model": model, **attrs})
+
+
+def _forbid(view: Any) -> Any:
+    @functools.wraps(view)
+    def inner(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        raise PermissionDenied
+
+    return inner
+
+
+def _tree(
+    root: str,
+    model: Any,
+    decorator: Decorator = lambda view: view,
+    slash: str = "",
+    end: str = "$",
+    with_list: bool = True,
+) -> list[Any]:
+    """The addresses of a list limited to the owner of each row."""
+    pk = r"(?P<pk>\w+)"
+    one = {"form_valid": _remember_kwargs}
+    below = [
+        re_path(rf"^{root}/add{slash}$", decorator(_view(GenCreate, model, **one).as_view())),
+        re_path(rf"^{root}/{pk}{slash}$", _view(GenDetail, model).as_view()),
+        re_path(rf"^{root}/{pk}/modal{slash}$", _view(GenDetail, model).as_view()),
+        re_path(
+            rf"^{root}/{pk}/edit{slash}{end}",
+            decorator(_view(GenUpdate, model, **one).as_view()),
+        ),
+        re_path(rf"^{root}/{pk}/delete{slash}{end}", decorator(_view(GenDelete, model).as_view())),
+    ]
+    if with_list:
+        below.append(
+            re_path(rf"^{root}{slash}$", _view(GenList, model, __limitQ__=_limit).as_view()),
+        )
+    return below
+
+
+KWARGS: list[dict[str, Any]] = []
+
+
+def _remember_kwargs(self: Any, form: Any) -> HttpResponse:
+    KWARGS.append({**self.kwargs, "GET": self.request.GET.dict()})
+    self.object = form.save()
+    return HttpResponse("saved")
+
+
+@pytest.fixture
+def site() -> Iterator[SimpleNamespace]:
+    row = _model("Row", **_columns())
+    soft = _model("Soft", **_columns(), __limitQ__=_limit)
+    proxy = _model("Proxy", base=row, meta={"proxy": True})
+    child = _model("Child", base=row, extra=models.CharField(max_length=9, default=""))
+    built = [row, soft, child]
+    KWARGS.clear()
+    with connection.schema_editor() as editor:
+        for model in built:
+            editor.create_model(model)
+    me = User.objects.create(username="me", is_superuser=True)
+    try:
+        yield SimpleNamespace(row=row, soft=soft, proxy=proxy, child=child, me=me)
+    finally:
+        with connection.schema_editor() as editor:
+            for model in reversed(built):
+                editor.delete_model(model)
+        # Keep them out of apps.get_models() for the rest of the suite
+        for model in (*built, proxy):
+            del apps.all_models["codenerix"][model._meta.model_name]
+        apps.clear_cache()
+
+
+def _ask(
+    site: SimpleNamespace,
+    urls: list[Any],
+    method: str,
+    url: str,
+    model: Any = None,
+    owner: str = "her",
+    prefix: str = "",
+    body: str = '{"name": "changed"}',
+) -> SimpleNamespace:
+    """Send the request, with PK as a new row of ``owner``; tell what became of the row."""
+    model = model or site.row
+    row = model.objects.create(name="original", owner=owner)
+    # A class is a valid ROOT_URLCONF
+    urls = [
+        *urls,
+        re_path(r"^status/(?P<status>\w+)/(?P<answer>.*)$", status, name="CDNX_status"),
+    ]
+    urlconf = type("Urls", (), {"urlpatterns": urls})
+    extra: dict[str, Any] = {}
+    if prefix:
+        extra = {"SCRIPT_NAME": prefix, "PATH_INFO": url.replace("PK", str(row.pk))}
+    if method == "POST":
+        extra["HTTP_X_REQUESTED_WITH"] = "XMLHttpRequest"
+    client = Client(raise_request_exception=False)
+    client.force_login(site.me)
+    with override_settings(
+        ROOT_URLCONF=urlconf,
+        TEMPLATES=TEMPLATES,
+        MIDDLEWARE=MIDDLEWARE,
+        **VIEW_SETTINGS,
+    ):
+        response = client.generic(
+            method,
+            quote(url.replace("PK", str(row.pk)), safe="/?=&%"),
+            body if method in ("PUT", "POST") else "",
+            content_type="application/json",
+            **extra,
+        )
+    name = model.objects.filter(pk=row.pk).values_list("name", flat=True).first()
+    fate = {None: "deleted", "original": "untouched"}.get(name, name)
+    return SimpleNamespace(
+        code=response.status_code,
+        fate=fate,
+        type=response.headers.get("Content-Type", ""),
+        text=response.content.decode(),
+    )
+
+
+# REST requests: the view of the address one level below answers
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("method", "fate"), [("PUT", "changed"), ("DELETE", "deleted")])
+def test_rest_request_to_a_row_follows_the_limit_of_its_list(
+    site: SimpleNamespace, method: str, fate: str
+) -> None:
+    urls = _tree("rows", site.row)
+    mine = _ask(site, urls, method, "/rows/PK", owner="me")
+    assert (mine.fate, mine.code < 400) == (fate, True)
+    hers = _ask(site, urls, method, "/rows/PK")
+    assert (hers.fate, hers.code) == ("untouched", 404)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("url", ["/rows/PK?a=1", "/caf\u00e9/PK"])
+def test_rest_request_with_a_query_or_an_encoded_address(site: SimpleNamespace, url: str) -> None:
+    urls = [*_tree("rows", site.row), *_tree("caf\u00e9", site.row)]
+    assert _ask(site, urls, "PUT", url, owner="me").fate == "changed"
+    assert KWARGS[-1]["GET"] == ({"a": "1"} if "?" in url else {})
+
+
+@pytest.mark.django_db(transaction=True)
+def test_rest_request_under_a_prefix(site: SimpleNamespace) -> None:
+    urls = _tree("rows", site.row)
+    assert _ask(site, urls, "PUT", "/rows/PK", owner="me", prefix="/erp").fate == "changed"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("method", ["PUT", "DELETE"])
+def test_rest_request_to_a_row_runs_the_decorators_of_the_url(
+    site: SimpleNamespace, method: str
+) -> None:
+    urls = _tree("rows", site.row, decorator=_forbid)
+    answer = _ask(site, urls, method, "/rows/PK", owner="me")
+    assert (answer.fate, answer.code) == ("untouched", 403)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_post_to_a_list_adds_through_the_url(site: SimpleNamespace) -> None:
+    before = site.row.objects.count()
+    assert _ask(site, _tree("rows", site.row), "POST", "/rows").code == 200
+    # one row of _ask() and the new one
+    assert site.row.objects.count() == before + 2
+    answer = _ask(site, _tree("rows", site.row, decorator=_forbid), "POST", "/rows")
+    assert answer.code == 403
+    assert site.row.objects.count() == before + 3
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_view_gets_the_arguments_of_its_own_address(site: SimpleNamespace) -> None:
+    urls = _tree(r"owners/(?P<cpk>\w+)/rows", site.row)
+    assert _ask(site, urls, "PUT", "/owners/9/rows/PK", owner="me").fate == "changed"
+    assert set(KWARGS[-1]) == {"cpk", "pk", "GET"}
+    assert _ask(site, urls, "POST", "/owners/9/rows").code == 200
+    assert KWARGS[-1] == {"cpk": "9", "GET": {}}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_view_sees_its_own_address(site: SimpleNamespace) -> None:
+    seen: list[HttpRequest] = []
+
+    def spy(view: Any) -> Any:
+        @functools.wraps(view)
+        def inner(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+            seen.append(request)
+            return view(request, *args, **kwargs)
+
+        return inner
+
+    urls = _tree("rows", site.row, decorator=spy)
+    _ask(site, urls, "PUT", "/rows/PK", owner="me", prefix="/erp")
+    (request,) = seen
+    pk = site.row.objects.get().pk
+    assert (request.path, request.path_info) == (f"/erp/rows/{pk}/edit", f"/rows/{pk}/edit")
+    assert request.resolver_match is not None
+    assert request.resolver_match.route.endswith("/edit$")
+    assert request.method == "POST"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_api_answer_lasts_one_request(site: SimpleNamespace) -> None:
+    urls = _tree("rows", site.row)
+    answer = _ask(site, urls, "PUT", "/rows/PK", owner="me", body="{}")
+    # An invalid form tells how the view answers a REST request
+    assert (answer.fate, answer.type) == ("untouched", "application/json")
+    assert "head" in json.loads(answer.text)
+    after = _ask(site, urls, "GET", "/rows/PK/edit", owner="me")
+    assert (after.code, after.text) == (200, "form")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_missing_address_is_404_and_a_list_that_takes_every_address_ends(
+    site: SimpleNamespace,
+) -> None:
+    only_row = [re_path(r"^rows/(?P<pk>\w+)$", _view(GenDetail, site.row).as_view())]
+    assert _ask(site, only_row, "PUT", "/rows/PK", owner="me").code == 404
+    every = [re_path(r"^rows", _view(GenList, site.row).as_view())]
+    assert _ask(site, every, "POST", "/rows").code == 405

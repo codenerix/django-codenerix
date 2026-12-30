@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Changed
+- PUT and DELETE to the address of a row and POST to the address of a list are
+  answered by calling the view of `<address>/edit`, `/delete` or `/add` as
+  `urls.py` defines it, with the arguments of that address. The address is
+  taken from the request, so they work under every server (only those that give
+  `REQUEST_URI` answered them), under a prefix, with a query string and with
+  encoded addresses.
+
+### Fixed
+- After one of those requests, the same view answered JSON to every request
+  until the process ended.
+
 ## [6.6.0] - 2026-12-18
 ### Changed
 - Python 3.11 or newer is required (`requires-python >=3.11`); Python 3.10

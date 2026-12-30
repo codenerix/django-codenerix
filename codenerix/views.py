@@ -64,11 +64,13 @@ from django.db.models import F, Q, QuerySet
 from django.forms.models import model_to_dict
 from django.http import (
     Http404,
+    HttpRequest,
     HttpResponse,
     HttpResponseForbidden,
     JsonResponse,
     QueryDict,
 )
+from django.http.response import HttpResponseBase
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import resolve, reverse, reverse_lazy
 from django.utils import formats, timezone
@@ -722,6 +724,34 @@ def gen_auth_permission(
         return (auth, reason)
 
 
+def is_forwarded(request: HttpRequest) -> bool:
+    """Whether forward_request() sent this request to the view that has it."""
+    return getattr(request, "_codenerix_forwarded", False)
+
+
+def forward_request(request: HttpRequest, action: str) -> HttpResponseBase:
+    """
+    Answer a REST request (PUT or DELETE to a row, POST to a list) with the view
+    of the address one level below: ``<address>/edit``, ``/delete`` or ``/add``.
+
+    The function of that URL is called, with the arguments of its own address, so
+    whatever ``urls.py`` puts around the view runs as in a direct request. The
+    request takes the new address, since views look for their list from it, and it
+    carries the mark that makes the view answer as an API.
+
+    Middlewares do not see the new address: ``process_view()`` ran for the first
+    one, and so did the CSRF check (a ``csrf_exempt`` there covers both).
+    """
+    path_info = f"{request.path_info}/{action}"
+    match = resolve(path_info)
+    request.method = "POST"
+    request.path = f"{request.path}/{action}"
+    request.path_info = path_info
+    request.resolver_match = match
+    request._codenerix_forwarded = True  # type: ignore[attr-defined] # pyright: ignore[reportAttributeAccessIssue]
+    return match.func(request, *match.args, **match.kwargs)
+
+
 class GenBase(ContextMixin):
     """
     public = False   # Will not perform permission controls
@@ -807,6 +837,12 @@ class GenBase(ContextMixin):
     def codenerix_request(self, request):
         self.__codenerix_request = request
         return request
+
+    def setup(self, request, *args, **kwargs):
+        super().setup(request, *args, **kwargs)  # pyright: ignore[reportAttributeAccessIssue]
+        # On the instance: on the class it would last until the process ends
+        if is_forwarded(request):
+            self.json = True
 
     def dispatch(self, *args, **kwargs):
         # Save arguments in the environment
@@ -1693,14 +1729,8 @@ class GenList(GenBase, ListView):  # pyright: ignore[reportIncompatibleVariableO
             #  will contains all the filters you can apply to a list"))
 
             # Check if this is a REST query to add an element
-            if self.request.method == "POST":
-                target = get_class(
-                    resolve(
-                        "{}/add".format(self.request.META.get("REQUEST_URI")),
-                    ).func,
-                )
-                target.json = True  # pyright: ignore[reportOptionalMemberAccess]
-                return target.as_view()(self.request)  # pyright: ignore[reportOptionalMemberAccess]
+            if self.request.method == "POST" and not is_forwarded(self.request):
+                return forward_request(self.request, "add")
 
         # Set class internal variables
         self._setup(self.request)
@@ -5094,24 +5124,8 @@ class GenDetail(GenBase, DetailView):  # pyright: ignore[reportIncompatibleVaria
             else:
                 action = "delete"
 
-            # Set new method
-            self.request.method = "POST"
-
-            # Find the URL
-            target = get_class(
-                resolve(
-                    "{}/{}".format(
-                        self.request.META.get("REQUEST_URI"),
-                        action,
-                    ),
-                ).func,
-            )
-
-            # Make sure we will answer as an API
-            target.json = True  # pyright: ignore[reportOptionalMemberAccess]
-
             # Lets go for it
-            return target.as_view()(self.request, pk=kwargs.get("pk"))  # pyright: ignore[reportOptionalMemberAccess]
+            return forward_request(self.request, action)
 
         # Detect if we have to answer in json
         self.__authtoken = bool(getattr(self.request, "authtoken", False))
